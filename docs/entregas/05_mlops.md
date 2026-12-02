@@ -88,3 +88,30 @@ sus asignaciones antes de cambiar los alias. La pull request debe incluir
 ficha, etiquetas y datos del visor de esa versión. La comparación de
 referencia bloquea la promoción a k5. Para volver a una versión publicada,
 revierte juntos el cambio de alias y su copia del visor.
+
+## Observabilidad y revisión del ajuste
+
+El comando batch emite un evento JSON por lote en la salida de errores.
+Cada evento registra fecha UTC, nivel, mensaje, versión y duración. Los
+lotes procesados incluyen el número de municipios. Para conservarlos:
+
+```console
+python -m src.mlops predecir datos/ejemplos/municipios.json predicciones.json 2> eventos.jsonl
+python -m src.mlops monitorizar eventos.jsonl desarrollo/frontal/datos/municipios.json nuevo-lote.json
+```
+
+La última orden espera una fotografía nueva en el formato de entrada batch
+con los mismos 541 códigos. Compara los dos recuentos con la copia de
+referencia, cuya huella consta en el registro. Devuelve lotes correctos y
+fallidos, volumen, versiones usadas y duración media de los lotes correctos.
+Para detectar drift usa la distancia de variación total entre histogramas
+con cortes fijos en recuentos. Un valor de 0,15 o más en cualquiera de las
+dos variables genera una alerta y termina con código 2. El umbral inicial
+se prueba con una variante sintética de la copia publicada.
+
+Ante una nueva edición de la DGT o del MITECO, valida cobertura, fechas y
+consistencia de las entradas antes de comparar. Ante una alerta, revisa
+primero el origen del cambio y los municipios con incidencias. Si la
+variación corresponde a los datos actualizados, reevalúa el champion y
+un ajuste candidato sobre la misma edición y protocolo. Contrasta los
+casos frontera y la interpretación de los perfiles antes de promover.

@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.mlops.inferencia import REGISTRO, cargar_registro, leer_json, validar_lote, verificar_visor
+from src.mlops.inferencia import REGISTRO, cargar_registro, escribir_json, leer_json, lote_del_visor, validar_lote, verificar_visor
+from src.mlops.observabilidad import monitorizar
 
 
 from src.mlops.promocion import comparar, promover
@@ -42,6 +43,8 @@ class InferenciaBatchTests(unittest.TestCase):
             cmd = [sys.executable, "-m", "src.mlops", "predecir", str(entrada), str(salida)]
             ejecucion = subprocess.run(cmd, cwd=RAIZ, capture_output=True, check=False)
             self.assertEqual(ejecucion.returncode, 0, ejecucion.stderr)
+            evento = json.loads(ejecucion.stderr)
+            self.assertEqual((evento["nivel"], evento["municipios"]), ("INFO", 2))
             respuesta = leer_json(salida)
             self.assertEqual(respuesta["version_modelo"], "kmeans-k6-v1")
             self.assertEqual(respuesta["asignaciones"], [
@@ -52,7 +55,9 @@ class InferenciaBatchTests(unittest.TestCase):
             entrada.write_text(json.dumps([]), encoding="utf-8")
             ejecucion = subprocess.run(cmd, cwd=RAIZ, capture_output=True, check=False)
             self.assertEqual(ejecucion.returncode, 1)
-            self.assertIn(b"lista JSON", ejecucion.stderr)
+            evento = json.loads(ejecucion.stderr)
+            self.assertEqual(evento["nivel"], "ERROR")
+            self.assertIn("lista JSON", evento["mensaje"])
             self.assertEqual(salida.read_bytes(), previo)
 
     def test_registro_rechaza_un_artefacto_modificado(self):
@@ -74,3 +79,27 @@ class PromocionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Promoción bloqueada"):
             promover(REGISTRO, VISOR)
         self.assertEqual(ruta.read_bytes(), previo)
+
+
+class ObservabilidadTests(unittest.TestCase):
+    def test_deriva_metricas_y_detecta_un_cambio_en_el_parque(self):
+        referencia = lote_del_visor(leer_json(VISOR))
+        with tempfile.TemporaryDirectory() as carpeta:
+            logs, nuevo = (Path(carpeta) / nombre for nombre in ("logs.jsonl", "nuevo.json"))
+            logs.write_text(
+                '{"evento":"inferencia_batch","nivel":"INFO","municipios":541,'
+                '"duracion_ms":10,"modelo":"kmeans-k6-v1"}\n'
+                '{"evento":"inferencia_batch","nivel":"ERROR"}\n',
+                encoding="utf-8",
+            )
+            escribir_json(nuevo, referencia)
+            estable = monitorizar(logs, VISOR, nuevo, REGISTRO)
+            self.assertFalse(estable["drift"]["alerta"])
+            self.assertEqual(estable["metricas"]["municipios_procesados"], 541)
+            self.assertEqual(estable["metricas"]["lotes_fallidos"], 1)
+            movido = [dict(fila, vehiculos_distintivo_0=10000) for fila in referencia]
+            escribir_json(nuevo, movido)
+            alerta = monitorizar(logs, VISOR, nuevo, REGISTRO)["drift"]
+            self.assertTrue(alerta["alerta"])
+            self.assertTrue(alerta["variables"]["vehiculos_distintivo_0"]["alerta"])
+            self.assertFalse(alerta["variables"]["puntos_con_municipio_admitido"]["alerta"])
