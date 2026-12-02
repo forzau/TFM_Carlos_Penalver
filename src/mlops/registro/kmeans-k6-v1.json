@@ -1,0 +1,71 @@
+{
+  "formato": 1,
+  "version": "kmeans-k6-v1",
+  "algoritmo": "kmeans",
+  "variables": [
+    "vehiculos_distintivo_0",
+    "puntos_con_municipio_admitido"
+  ],
+  "media_log1p": [
+    3.2329743654931495,
+    0.9600251416879667
+  ],
+  "escala": [
+    1.8451812358337796,
+    1.2526623848146494
+  ],
+  "centros": [
+    [
+      1.2440493986662775,
+      1.3035185248495675
+    ],
+    [
+      -1.0935923643875858,
+      -0.7541427149109985
+    ],
+    [
+      0.6316113152084217,
+      0.1866230924734435
+    ],
+    [
+      1.8722507598280662,
+      2.601262882350166
+    ],
+    [
+      -0.5315691557770214,
+      0.2758390743820935
+    ],
+    [
+      -0.0616389922244275,
+      -0.7312551314662888
+    ]
+  ],
+  "excluidos": [
+    "46201"
+  ],
+  "procedencia": {
+    "gold": "20261020T153200478279Z",
+    "ejecucion": "20261111T161605225327Z",
+    "configuracion": "kmeans_k6",
+    "sha256_joblib": "2e5f23aa73a847546f97fac71bc6385c8f62d2b0789b4fbdfaf3fa8ebb16b4d5",
+    "sha256_lote": "c3328fc88b0c0cce9906a534e65190f74b70005ccffce43282a5b508bb626f3a",
+    "municipios_entrenamiento": 541,
+    "parametros": {
+      "algorithm": "lloyd",
+      "copy_x": true,
+      "init": "k-means++",
+      "max_iter": 500,
+      "n_clusters": 6,
+      "n_init": 20,
+      "random_state": 20261111,
+      "tol": 0.0001,
+      "verbose": 0
+    }
+  },
+  "metricas": {
+    "cobertura": 1.0,
+    "silhouette_interna": 0.4785961782464949,
+    "ari_bloques_media": 0.954960968161131,
+    "ari_bloques_min": 0.8784385341064084
+  }
+}

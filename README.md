@@ -75,4 +75,13 @@ Para ejecutar las pruebas desde la raíz:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -t .
 ```
 
-La versión 1.0 se ejecuta en local. El itinerario de MLOps contempla el empaquetado con Docker y el despliegue automatizado en una iteración posterior.
+## Inferencia por lotes
+
+Con Python 3.12 y desde la raíz, asigna perfiles de K-means a los dos municipios del ejemplo y comprueba la copia que consume el visor:
+
+```console
+python -m src.mlops predecir datos/ejemplos/municipios.json predicciones.json
+python -m src.mlops verificar-visor desarrollo/frontal/datos/municipios.json
+```
+
+El comando carga el modelo `champion` del registro y devuelve el perfil numérico por código INE. La [ficha de MLOps](docs/entregas/05_mlops.md) explica el contrato, el registro y las métricas. El visor sirve las asignaciones precalculadas en un sitio estático.
