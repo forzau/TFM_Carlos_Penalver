@@ -1,0 +1,95 @@
+name: Calidad de Atlas de Recarga
+
+on:
+  push:
+    branches: [main, desarrollo/mlops]
+  pull_request:
+    branches: [main, desarrollo/mlops]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: atlas-calidad-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-ci.txt
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt -r requirements-ci.txt
+      - name: Instalar la extensión espacial de DuckDB
+        run: |
+          python -c "import duckdb; c=duckdb.connect(config={'extension_directory':'.venv/duckdb_extensions'}); c.execute('INSTALL spatial'); c.execute('LOAD spatial'); c.close()"
+      - name: Lint de MLOps
+        run: ruff check src/mlops scripts/mlops_entrenar.py tests/test_mlops.py
+      - name: Escaneo de secretos
+        run: |
+          git ls-files -z | xargs -0 detect-secrets-hook --exclude-lines '^\s*"(sha256(_[a-z_]+)?|kmeans-k[2-6]-v[1-9][0-9]*)": "[a-f0-9]{64}",?\s*$'
+      - name: Pruebas y cobertura
+        run: |
+          coverage run --source=src -m unittest discover -s tests -t .
+          coverage combine
+          coverage report
+          coverage report --include='*/src/mlops/*' --fail-under=60
+      - name: Entrenamiento mínimo y concordancia con el visor
+        run: |
+          python -m scripts.mlops_entrenar desarrollo/frontal/datos/municipios.json --minimo
+          python -m scripts.mlops_entrenar desarrollo/frontal/datos/municipios.json
+          python -m src.mlops verificar-visor desarrollo/frontal/datos/municipios.json
+      - name: Construir e instalar el wheel
+        run: |
+          python -m build --wheel
+          python -m pip install --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          atlas-recarga predecir "$GITHUB_WORKSPACE/datos/ejemplos/municipios.json" predicciones.json
+          python -c "import json; d=json.load(open('predicciones.json')); assert [x['perfil'] for x in d['asignaciones']] == [4, 3]"
+      - name: Auditoría de dependencias del pipeline
+        run: pip-audit --strict -r requirements.txt
+
+  contenedor:
+    needs: calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construir y comprobar la copia del visor
+        run: |
+          docker build --tag atlas-de-recarga:ci .
+          docker run --rm atlas-de-recarga:ci python -m src.mlops verificar-visor /srv/atlas/datos/municipios.json
+      - name: Verificar el servicio y el estado de salud
+        run: |
+          docker run --detach --name atlas-ci --publish 127.0.0.1:8000:8000 atlas-de-recarga:ci
+          curl --retry 8 --retry-connrefused --retry-delay 2 --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/
+          for intento in {1..15}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' atlas-ci)" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Recoger logs y retirar el contenedor
+        if: always()
+        run: |
+          if docker inspect atlas-ci >/dev/null 2>&1; then
+            docker logs atlas-ci
+            docker rm --force atlas-ci
+          fi

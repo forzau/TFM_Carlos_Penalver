@@ -115,3 +115,32 @@ primero el origen del cambio y los municipios con incidencias. Si la
 variación corresponde a los datos actualizados, reevalúa el champion y
 un ajuste candidato sobre la misma edición y protocolo. Contrasta los
 casos frontera y la interpretación de los perfiles antes de promover.
+
+## Arquitectura y control de calidad
+
+El visor se sirve desde un contenedor Python con HTML, CSS, JavaScript,
+el logo y el JSON municipal. El modelo registrado y su CLI también están
+en la imagen y se pueden ejecutar como un proceso batch. La preparación de
+datos y el entrenamiento se ejecutan fuera del contenedor del visor.
+
+```console
+docker build --tag atlas-de-recarga:1.0 .
+docker run --rm atlas-de-recarga:1.0 python -m src.mlops verificar-visor /srv/atlas/datos/municipios.json
+docker run --detach --name atlas-recarga --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.0
+docker inspect --format '{{.State.Health.Status}}' atlas-recarga
+```
+
+Abre el [visor local](http://127.0.0.1:8000/). El estado
+`healthy` confirma que el servidor responde para el JSON municipal. Usa
+`docker stop atlas-recarga` y `docker rm atlas-recarga` al terminar.
+
+El [workflow](../../.github/workflows/mlops.yml) ejecuta las pruebas del
+repositorio, mide la cobertura global e impone un mínimo del 60 %
+al paquete de MLOps. También comprueba lint, secretos, dependencias,
+entrenamiento mínimo, reentrenamiento, inferencia desde un wheel
+instalado y salud del contenedor. Examina el resultado de cada job en
+GitHub Actions antes de considerar apto un cambio para integración. Para
+hacer obligatorio el control en `main`, el administrador puede requerir
+los checks `calidad` y `contenedor` en la protección de la rama.
+El [notebook de perfiles](../../notebooks/perfiles_municipales.ipynb)
+describe el reparto de la copia pública y conserva su salida ejecutada.

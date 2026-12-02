@@ -85,3 +85,14 @@ python -m src.mlops verificar-visor desarrollo/frontal/datos/municipios.json
 ```
 
 El comando carga el modelo `champion` del registro y devuelve el perfil numérico por código INE. La [ficha de MLOps](docs/entregas/05_mlops.md) explica el contrato, el registro y las métricas. El visor sirve las asignaciones precalculadas en un sitio estático.
+
+## Ejecutar con Docker
+
+```console
+docker build --tag atlas-de-recarga:1.0 .
+docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.0
+```
+
+El contenedor sirve el [visor local](http://127.0.0.1:8000/). La guía de
+[MLOps](docs/entregas/05_mlops.md#arquitectura-y-control-de-calidad) incluye
+el comando de salud y las comprobaciones automatizadas.

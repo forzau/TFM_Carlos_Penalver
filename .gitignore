@@ -53,3 +53,10 @@ Thumbs.db
 desktop.ini
 ~$*
 *.tmp
+
+# Empaquetado y cobertura de Python.
+/build/
+/dist/
+*.egg-info/
+.coverage
+.coverage.*

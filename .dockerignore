@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!src/
+!src/__init__.py
+!src/mlops/
+!src/mlops/*.py
+!src/mlops/registro/
+!src/mlops/registro/*.json
+!desarrollo/
+!desarrollo/frontal/
+!desarrollo/frontal/index.html
+!desarrollo/frontal/estilos.css
+!desarrollo/frontal/visor.js
+!desarrollo/frontal/assets/
+!desarrollo/frontal/assets/logo-atlas-de-recarga.png
+!desarrollo/frontal/datos/
+!desarrollo/frontal/datos/municipios.json

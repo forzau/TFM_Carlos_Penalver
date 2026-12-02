@@ -17,3 +17,6 @@ packages = ["src", "src.mlops"]
 
 [tool.setuptools.package-data]
 "src.mlops" = ["registro/*.json"]
+
+[tool.coverage.run]
+patch = ["subprocess"]
