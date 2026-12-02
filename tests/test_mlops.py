@@ -8,6 +8,9 @@ from pathlib import Path
 from src.mlops.inferencia import REGISTRO, cargar_registro, leer_json, validar_lote, verificar_visor
 
 
+from src.mlops.promocion import comparar, promover
+
+
 RAIZ = Path(__file__).resolve().parents[1]
 VISOR = RAIZ / "desarrollo/frontal/datos/municipios.json"
 EJEMPLO = RAIZ / "datos/ejemplos/municipios.json"
@@ -59,3 +62,15 @@ class InferenciaBatchTests(unittest.TestCase):
             (registro / "kmeans-k6-v1.json").write_text("{}", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "huella"):
                 cargar_registro(registro, "champion")
+
+class PromocionTests(unittest.TestCase):
+    def test_metricas_comparables_bloquean_la_promocion_del_challenger(self):
+        revision = comparar(REGISTRO)
+        self.assertEqual(revision["challenger"], "kmeans-k5-v1")
+        self.assertEqual(revision["retrocesos"], ["silhouette_interna", "ari_bloques_min"])
+        self.assertFalse(revision["elegible"])
+        ruta = REGISTRO / "indice.json"
+        previo = ruta.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Promoción bloqueada"):
+            promover(REGISTRO, VISOR)
+        self.assertEqual(ruta.read_bytes(), previo)

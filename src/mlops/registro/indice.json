@@ -1,9 +1,11 @@
 {
   "alias": {
     "baseline": "kmeans-k6-v1",
-    "champion": "kmeans-k6-v1"
+    "champion": "kmeans-k6-v1",
+    "challenger": "kmeans-k5-v1"
   },
   "versiones": {
-    "kmeans-k6-v1": "db2e5db3812c858393ae4ad87eb711bda16ff1fa62887c70b84ef2dbae0d9219"
+    "kmeans-k6-v1": "db2e5db3812c858393ae4ad87eb711bda16ff1fa62887c70b84ef2dbae0d9219",
+    "kmeans-k5-v1": "4fdb63aeb2bc1156d46989b94141994807238bea6092f6b086842bf96622ba4e"
   }
 }

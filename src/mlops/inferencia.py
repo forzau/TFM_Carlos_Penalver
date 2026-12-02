@@ -137,17 +137,21 @@ def lote_del_visor(visor: dict) -> list[Municipio]:
     ])
 
 
-def verificar_visor(ruta: Path, registro: Path) -> int:
+def verificar_visor(ruta: Path, registro: Path, referencia: str = "champion") -> int:
     visor = leer_json(ruta)
-    modelo, artefacto = cargar_registro(registro, "champion")
+    modelo, artefacto = cargar_registro(registro, referencia)
     lote = lote_del_visor(visor)
     ficha = artefacto["procedencia"]
     if visor["versiones"]["gold"] != ficha["gold"] or huella_lote(lote) != ficha["sha256_lote"]:
         raise ValueError("La copia municipal del visor no coincide con el snapshot registrado.")
+    if visor["versiones"]["modelo"] != ficha["configuracion"] or set(visor["perfiles"]) != {
+        str(perfil) for perfil in range(len(modelo.centros))
+    }:
+        raise ValueError("La versión o las etiquetas del visor no coinciden con el modelo.")
     predicho = {fila[CLAVE]: str(fila["perfil"]) for fila in modelo.predecir(lote)}
     observado = {fila[CLAVE]: fila["perfil"] for fila in visor["municipios"]}
     if len(observado) != len(visor["municipios"]) or set(observado) != set(predicho) | set(modelo.excluidos):
         raise ValueError("Cobertura municipal del visor incompatible con el modelo.")
     if any(observado[codigo] != predicho.get(codigo) for codigo in observado):
-        raise ValueError("Los perfiles publicados del visor no coinciden con el champion.")
+        raise ValueError("Los perfiles publicados del visor no coinciden con el modelo registrado.")
     return len(predicho)
