@@ -3,32 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Visor municipal · Recarga en la Comunitat Valenciana</title>
-  <link rel="stylesheet" href="estilos.css?v=2">
-  <script src="visor.js?v=2" defer></script>
+  <title>Atlas de Recarga · Comunitat Valenciana</title>
+  <meta name="description" content="Explora la oferta de recarga pública y la demanda potencial por municipio en la Comunitat Valenciana.">
+  <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png">
+  <link rel="stylesheet" href="estilos.css?v=7">
+  <script src="visor.js?v=6" defer></script>
 </head>
 <body>
   <header class="cabecera">
-    <div class="marca">
-      <span class="marca-icono" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="m13 2-8 12h6l-1 8 9-12h-6l1-8Z"/></svg>
-      </span>
-      <strong>Recarga CV</strong>
-    </div>
-    <div class="cabecera-opciones">
-      <span class="cabecera-lugar">Comunitat Valenciana</span>
-      <button id="tema" class="tema" type="button" aria-pressed="false">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.3A7.4 7.4 0 0 1 7.7 3 7.4 7.4 0 1 0 17 12.3Z"/></svg>
-        <span>Modo oscuro</span>
-      </button>
+    <div class="cabecera-interior">
+      <a class="marca" href="#inicio" aria-label="Atlas de Recarga, inicio">
+        <img class="marca-icono" src="assets/logo-atlas-de-recarga.png" width="40" height="40" alt="">
+        <span class="marca-texto"><strong>Atlas de Recarga</strong><small>Comunitat Valenciana</small></span>
+      </a>
+      <nav class="navegacion-principal" aria-label="Navegación principal">
+        <a href="#filtros" aria-current="location">Explorar</a>
+        <a id="ir-analisis" href="#dispersion">Análisis</a>
+        <a href="#metodologia">Datos y metodología</a>
+      </nav>
+      <div class="cabecera-opciones">
+        <a id="ir-revision" class="acceso-revision" href="#revision" aria-label="Para revisar, 0 municipios guardados">
+          Para revisar <span id="revision-recuento" aria-hidden="true">0</span>
+        </a>
+        <button id="tema" class="tema" type="button" aria-label="Modo oscuro" aria-pressed="false" title="Modo oscuro">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.3A7.4 7.4 0 0 1 7.7 3 7.4 7.4 0 1 0 17 12.3Z"/></svg>
+          <span>Modo oscuro</span>
+        </button>
+      </div>
     </div>
   </header>
   <main>
-    <section class="titulo">
-      <h1>Visor municipal</h1>
-      <p>Explora la oferta de recarga y la demanda potencial por municipio.</p>
+    <section id="inicio" class="titulo" tabindex="-1">
+      <h1>Explora la recarga eléctrica en la Comunitat Valenciana</h1>
+      <p>Compara la oferta de recarga pública y la demanda potencial por municipio.</p>
     </section>
-    <form id="filtros" class="filtros" aria-label="Filtros de municipios">
+    <form id="filtros" class="filtros" aria-label="Filtros de municipios" tabindex="-1">
       <div class="campo campo-busqueda">
         <label for="busqueda">Municipio</label>
         <div class="busqueda">
@@ -42,6 +51,9 @@
           </div>
         </div>
       </div>
+      <label class="campo">Comarca
+        <select id="comarca" disabled><option value="">Todas las comarcas</option></select>
+      </label>
       <label class="campo">Provincia
         <select id="provincia" disabled><option value="">Todas las provincias</option></select>
       </label>
@@ -56,10 +68,19 @@
         <svg id="mapa" aria-label="Mapa municipal por perfil de recarga" role="img">
           <text id="mar" class="mar" aria-hidden="true">MAR MEDITERRÁNEO</text>
           <g id="municipios" fill-rule="evenodd"></g>
+          <g id="instalaciones-mapa" aria-hidden="true"></g>
         </svg>
         <div class="mapa-encabezado">
           <h2 id="titulo-mapa">Perfiles municipales</h2>
           <p id="recuento" role="status">Cargando municipios…</p>
+          <label class="mapa-modo">Colorear por
+            <select id="modo-mapa" disabled>
+              <option value="perfiles">Perfil</option>
+              <option value="puntos">Puntos de recarga validados</option>
+              <option value="vehiculos">Vehículos con Distintivo 0</option>
+            </select>
+          </label>
+          <label class="mapa-capa"><input id="capa-instalaciones" type="checkbox" disabled> Mostrar instalaciones</label>
         </div>
         <div class="mapa-controles" aria-label="Controles del mapa">
           <button type="button" id="acercar" aria-label="Acercar mapa" title="Acercar mapa" disabled>+</button>
@@ -69,25 +90,33 @@
           </button>
         </div>
         <details class="leyenda" open>
-          <summary>Leyenda de perfiles</summary>
+          <summary id="leyenda-titulo">Leyenda de perfiles</summary>
           <ul id="leyenda"></ul>
+          <p class="leyenda-aviso"><span class="contorno-aviso" aria-hidden="true"></span>Aviso de recarga</p>
+          <ul id="leyenda-instalaciones" class="leyenda-instalaciones" hidden>
+            <li><span class="marca-instalacion" aria-hidden="true"></span>Instalación con municipio validado</li>
+            <li><span class="marca-instalacion pendiente" aria-hidden="true"></span>Ubicación con asignación pendiente</li>
+          </ul>
         </details>
         <p class="mapa-indicacion">Arrastra para mover el mapa</p>
         <div class="mapa-mensaje" id="mapa-mensaje" hidden></div>
         <div class="tooltip" id="tooltip" aria-hidden="true" hidden>
           <strong id="tooltip-nombre"></strong>
           <span id="tooltip-perfil"></span>
+          <span id="tooltip-indicador" hidden></span>
+          <span id="tooltip-aviso" class="tooltip-aviso" hidden></span>
         </div>
       </section>
 
       <aside class="lateral" aria-label="Consulta de municipios">
-        <section class="tarjeta" aria-labelledby="ficha-titulo">
+        <section id="ficha-panel" class="tarjeta" aria-labelledby="ficha-titulo">
           <header class="tarjeta-cabecera"><h2 id="ficha-titulo" tabindex="-1">Ficha municipal</h2></header>
           <div id="ficha-inicio" class="ficha-inicio">Usa el mapa o el buscador para consultar un municipio.</div>
           <div id="ficha" class="ficha" hidden>
             <button type="button" id="cerrar-ficha" class="cerrar-ficha" aria-label="Cerrar ficha" title="Cerrar ficha">×</button>
             <p id="ficha-provincia" class="ficha-provincia"></p>
             <h3 id="ficha-nombre"></h3>
+            <button type="button" id="abrir-comarca" class="enlace-boton ficha-comarca"></button>
             <p id="ficha-perfil" class="perfil-etiqueta"><span class="punto" aria-hidden="true"></span><span></span></p>
             <dl class="metricas">
               <div><dt>Vehículos con Distintivo 0</dt><dd id="ficha-vehiculos"></dd></div>
@@ -95,15 +124,127 @@
               <div><dt>Población (2025)</dt><dd id="ficha-poblacion"></dd></div>
             </dl>
             <p id="ficha-aviso" class="aviso" hidden></p>
-            <button type="button" id="filtrar-perfil" class="boton principal">Ver municipios de este perfil <span aria-hidden="true">→</span></button>
+            <div class="ficha-acciones">
+              <button type="button" id="filtrar-perfil" class="boton principal">Ver municipios de este perfil <span aria-hidden="true">→</span></button>
+              <button type="button" id="ver-limitrofes" class="boton secundario" aria-expanded="false" aria-controls="limites-listado">Ver municipios limítrofes</button>
+              <button type="button" id="comparar-municipio" class="boton secundario">Añadir a comparación</button>
+              <button type="button" id="guardar-revision" class="boton secundario">Guardar para revisar</button>
+              <a id="ir-comparacion" href="#comparacion" hidden></a>
+            </div>
+            <div id="limites-listado" class="limites-listado" hidden>
+              <p>Puntos de recarga con municipio validado</p>
+              <ul id="lista-limitrofes"></ul>
+            </div>
           </div>
           <p id="anuncio-ficha" class="solo-lectura" role="status"></p>
         </section>
+        <section id="instalaciones-panel" class="tarjeta instalaciones-panel" aria-labelledby="instalaciones-titulo" hidden>
+          <header class="tarjeta-cabecera"><h2 id="instalaciones-titulo" tabindex="-1">Instalaciones del inventario</h2></header>
+          <div class="instalaciones-detalle">
+            <p id="instalaciones-captura"></p>
+            <p id="instalaciones-recuento" role="status"></p>
+            <label id="instalaciones-campo" class="campo" hidden>Instalación
+              <select id="instalacion-elegida"></select>
+            </label>
+            <div id="instalacion-detalle" hidden>
+              <p id="instalacion-estado"></p>
+              <p id="instalacion-cifras"></p>
+              <p id="instalacion-coincidencias" hidden></p>
+            </div>
+          </div>
+        </section>
+        <section id="resumen-comarca" class="tarjeta resumen-comarca" aria-labelledby="resumen-titulo" hidden>
+          <header class="tarjeta-cabecera"><h2 id="resumen-titulo">Resumen comarcal</h2></header>
+          <div class="resumen-cifras">
+            <h3 id="resumen-nombre"></h3>
+            <dl>
+              <div><dt>Municipios</dt><dd id="resumen-municipios"></dd></div>
+              <div><dt>Puntos de recarga validados</dt><dd id="resumen-puntos"></dd></div>
+              <div><dt>Municipios con avisos de recarga</dt><dd id="resumen-avisos"></dd></div>
+            </dl>
+            <p id="resumen-cobertura" class="resumen-cobertura" hidden></p>
+            <label class="campo resumen-orden">Ordenar municipios por
+              <select id="orden-comarca">
+                <option value="nombre">Nombre</option>
+                <option value="puntos_con_municipio_admitido">Puntos de recarga validados</option>
+                <option value="vehiculos_distintivo_0">Vehículos con Distintivo 0</option>
+              </select>
+            </label>
+          </div>
+          <div class="tabla-scroll resumen-tabla" role="region" aria-label="Municipios de la comarca" tabindex="0">
+            <table aria-labelledby="resumen-nombre">
+              <thead><tr><th scope="col">Municipio</th><th id="resumen-col-puntos" scope="col" aria-label="Puntos de recarga validados">Puntos</th><th id="resumen-col-vehiculos" scope="col" aria-label="Vehículos con Distintivo 0">Distintivo 0</th></tr></thead>
+              <tbody id="resumen-lista"></tbody>
+            </table>
+          </div>
+        </section>
       </aside>
     </div>
+    <details id="dispersion" class="tarjeta dispersion" tabindex="-1">
+      <summary>Dispersión municipal</summary>
+      <div class="dispersion-contenido">
+        <p>Vehículos con Distintivo 0 frente a puntos de recarga validados. Los ejes usan escalas logarítmicas con el cero incluido.</p>
+        <p id="dispersion-recuento" class="dispersion-recuento" role="status"></p>
+        <div class="dispersion-scroll" role="region" aria-label="Área del gráfico" tabindex="0">
+          <svg id="dispersion-grafico" viewBox="0 0 760 355" role="group" aria-label="Gráfico de dispersión. Usa las flechas para recorrer valores y pulsa Intro para abrir una ficha."></svg>
+        </div>
+        <ul id="dispersion-leyenda" class="dispersion-leyenda" aria-label="Perfiles del gráfico"></ul>
+        <section id="dispersion-coincidencias" aria-labelledby="dispersion-coincidencias-titulo" hidden>
+          <h3 id="dispersion-coincidencias-titulo" tabindex="-1"></h3>
+          <ul id="dispersion-municipios"></ul>
+        </section>
+      </div>
+    </details>
+    <section id="comparacion" class="tarjeta comparacion" aria-labelledby="comparacion-titulo" tabindex="-1" hidden>
+      <header class="tarjeta-cabecera"><h2 id="comparacion-titulo">Comparación de municipios</h2></header>
+      <div id="comparacion-tabla" class="comparacion-tabla"></div>
+    </section>
+    <p id="anuncio-comparacion" class="solo-lectura" role="status"></p>
+    <section id="revision" class="tarjeta revision" aria-labelledby="revision-titulo" tabindex="-1">
+      <header class="tarjeta-cabecera">
+        <h2 id="revision-titulo">Municipios para revisar</h2>
+        <button id="exportar-revision" type="button" class="boton secundario" hidden>Exportar CSV</button>
+      </header>
+      <p id="revision-vacia" class="ficha-inicio">Abre una ficha municipal y selecciona «Guardar para revisar» para añadirla a esta lista.</p>
+      <div id="revision-tabla" class="tabla-scroll" role="region" aria-label="Lista para revisar" tabindex="0" hidden>
+        <table aria-labelledby="revision-titulo">
+          <thead><tr><th scope="col">Municipio</th><th scope="col">Vehículos con Distintivo 0</th><th scope="col">Puntos de recarga validados</th><th scope="col">Avisos</th><th scope="col"><span class="solo-lectura">Acciones</span></th></tr></thead>
+          <tbody id="revision-lista"></tbody>
+        </table>
+      </div>
+    </section>
+    <p id="anuncio-revision" class="solo-lectura" role="status"></p>
+    <section id="metodologia" class="tarjeta metodologia" aria-labelledby="metodologia-titulo" tabindex="-1">
+      <header class="tarjeta-cabecera"><h2 id="metodologia-titulo">Datos y metodología</h2></header>
+      <div class="metodologia-contenido">
+        <div>
+          <h3>Qué muestra el atlas</h3>
+          <p>El parque municipal de vehículos con Distintivo 0 sirve como indicador de demanda potencial. La oferta procede del inventario de recarga del <time id="fecha-inventario" datetime="2026-10-18">18 de octubre de 2026</time>.</p>
+        </div>
+        <div>
+          <h3>Cómo se construyen los perfiles</h3>
+          <p>El método k-means agrupa municipios con recuentos similares de vehículos con Distintivo 0 y puntos de recarga validados. Los seis perfiles ayudan a identificar municipios comparables.</p>
+        </div>
+        <div>
+          <h3>Qué significa un aviso</h3>
+          <p>Los avisos señalan incidencias como una asignación municipal pendiente. El total municipal suma los puntos de las instalaciones con asignación validada.</p>
+        </div>
+      </div>
+      <div class="metodologia-fuentes">
+        <h3>Fuentes</h3>
+        <ul>
+          <li><a href="https://www.dgt.es/menusecundario/dgt-en-cifras/dgt-en-cifras-resultados/dgt-en-cifras-detalle/Datos-municipales-informacion-general-2025/">DGT · Parque municipal de 2025</a></li>
+          <li><a href="https://catalogo.datosabiertos.miteco.gob.es/catalogo/api/3/action/package_show?id=6ee8d46f-93bd-478f-8e29-3ba4f6d8405c">MITECO · Inventario de recarga pública</a></li>
+          <li><a href="https://ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&amp;cid=1254736176992&amp;idp=1254735572981&amp;menu=resultados">INE · Población municipal de 2025</a></li>
+          <li><a href="https://centrodedescargas.cnig.es/CentroDescargas/detalleArchivo?sec=12408588">IGN · Límites municipales</a></li>
+          <li><a href="https://www.boe.es/buscar/doc.php?id=BOE-A-2023-5482">Generalitat Valenciana · Comarcas</a></li>
+        </ul>
+        <p>Obra derivada de BDLJE CC-BY 4.0 ign.es</p>
+      </div>
+    </section>
     <footer class="pie">
-      <span>Fuentes · DGT, MITECO e INE · Obra derivada de BDLJE CC-BY 4.0 ign.es</span>
-      <span>Parque y población 2025 · Recarga registrada en octubre de 2026</span>
+      <span>Atlas de Recarga · Trabajo de Fin de Máster</span>
+      <a href="#inicio">Volver al inicio ↑</a>
     </footer>
   </main>
 </body>

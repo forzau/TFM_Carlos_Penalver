@@ -1,3 +1,4 @@
 /datos/*
+!/datos/comarcas.csv
 !/datos/municipios.json
 /__pycache__/

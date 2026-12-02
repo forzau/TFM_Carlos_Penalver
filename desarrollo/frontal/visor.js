@@ -5,8 +5,11 @@ const mapa = obtener("mapa");
 const capas = obtener("municipios");
 const formulario = obtener("filtros");
 const busqueda = obtener("busqueda");
+const comarca = obtener("comarca");
 const provincia = obtener("provincia");
 const perfil = obtener("perfil");
+const modoMapa = obtener("modo-mapa");
+const capaInstalaciones = obtener("capa-instalaciones");
 const lista = obtener("lista");
 const sugerencias = obtener("sugerencias");
 const tooltip = obtener("tooltip");
@@ -14,17 +17,35 @@ const formato = new Intl.NumberFormat("es-ES", { useGrouping: "always" });
 const ordenar = new Intl.Collator("es-ES");
 const SVG = "http://www.w3.org/2000/svg";
 const SIN_PERFIL = "sin-perfil";
+const MAX_COMPARACION = 3;
+const CLAVE_REVISION = "recarga-cv:municipios-para-revisar";
+const INDICADORES_MAPA = {
+  puntos: {
+    campo: "puntos_con_municipio_admitido",
+    nombre: "Puntos de recarga validados",
+    rangos: [0, 5, 20, 50, Infinity],
+  },
+  vehiculos: {
+    campo: "vehiculos_distintivo_0",
+    nombre: "Vehículos con Distintivo 0",
+    rangos: [0, 25, 100, 300, Infinity],
+  },
+};
 const pantallaEstrecha = window.matchMedia("(max-width: 760px)");
 
 let datos;
 let visibles = [];
 let indiceActivo = -1;
 let seleccion = null;
+let mostrarLimitrofes = false;
 let vista;
 let vistaRegional;
 let arrastre = null;
 let evitarClick = false;
 const recintos = new Map();
+const municipiosPorCodigo = new Map();
+const comparados = new Set();
+let paraRevisar = new Set();
 
 function normalizar(texto) {
   return texto.toLocaleLowerCase("es")
@@ -56,38 +77,99 @@ function punto(perfilMunicipal) {
   return marca;
 }
 
+function rangoIndicador(valor, rangos) {
+  return valor == null ? "sin-dato" : String(rangos.findIndex((limite) => valor <= limite));
+}
+
+function actualizarColoresMapa() {
+  const clave = modoMapa.value;
+  const indicador = INDICADORES_MAPA[clave];
+  const leyenda = obtener("leyenda");
+  mapa.dataset.vista = leyenda.dataset.vista = clave;
+  mapa.setAttribute("aria-label", indicador ? `Mapa municipal · ${indicador.nombre}` : "Mapa municipal por perfil de recarga");
+  obtener("leyenda-titulo").textContent = indicador?.nombre ?? "Leyenda de perfiles";
+  leyenda.replaceChildren();
+  tooltip.hidden = true;
+
+  if (!indicador) {
+    for (const [codigo, nombre] of [...Object.entries(datos.perfiles), [SIN_PERFIL, "Sin perfil"]]) {
+      const fila = document.createElement("li");
+      fila.append(punto(codigo), document.createTextNode(nombre));
+      leyenda.append(fila);
+    }
+    return;
+  }
+
+  const { campo, rangos } = indicador;
+  for (const municipio of datos.municipios) {
+    recintos.get(municipio.codigo_municipio).dataset.rango = rangoIndicador(municipio[campo], rangos);
+  }
+  const etiquetas = rangos.map((maximo, indice) => {
+    if (indice === 0) return "0";
+    const minimo = formato.format(rangos[indice - 1] + 1);
+    return Number.isFinite(maximo) ? `${minimo}–${formato.format(maximo)}` : `${minimo} o más`;
+  });
+  for (const [rango, etiquetaRango] of [...etiquetas.entries(), ["sin-dato", "Dato no disponible"]]) {
+    const fila = document.createElement("li");
+    const muestra = document.createElement("span");
+    muestra.className = "punto muestra-indicador";
+    muestra.dataset.rango = rango;
+    muestra.setAttribute("aria-hidden", "true");
+    fila.append(muestra, document.createTextNode(etiquetaRango));
+    leyenda.append(fila);
+  }
+}
+
 function establecerVista(nuevaVista) {
   vista = nuevaVista;
   mapa.setAttribute("viewBox", [vista.x, vista.y, vista.ancho, vista.alto].join(" "));
+  mapa.style.setProperty("--escala-mapa", vista.ancho / mapa.clientWidth);
   obtener("acercar").disabled = vista.alto <= vistaRegional.alto / 20;
   obtener("alejar").disabled = vista.alto >= vistaRegional.alto;
   tooltip.hidden = true;
 }
 
-function encuadrarRegion() {
-  const limites = datos.municipios.map((municipio) => municipio.limites);
+function calcularVista(municipios, margen, espacioLeyenda = false) {
+  const limites = municipios.map((municipio) => municipio.limites);
   const izquierda = Math.min(...limites.map(([x]) => x));
   const arriba = Math.min(...limites.map(([, y]) => y));
   const derecha = Math.max(...limites.map(([, , x]) => x));
   const abajo = Math.max(...limites.map(([, , , y]) => y));
   const ancho = derecha - izquierda;
   const alto = abajo - arriba;
-  if (!mapa.clientWidth || !mapa.clientHeight) return;
-
   const proporcion = mapa.clientWidth / mapa.clientHeight;
-  const altoVista = Math.max(alto, ancho / proporcion) * 1.13;
+  const altoVista = Math.max(alto, ancho / proporcion) * margen;
   const anchoVista = altoVista * proporcion;
-  const desplazamiento = proporcion > 1.15 ? (anchoVista - ancho) * 0.15 : 0;
-  vistaRegional = {
+  const desplazamiento = espacioLeyenda && proporcion > 1.15 ? (anchoVista - ancho) * 0.15 : 0;
+  return {
     x: (izquierda + derecha - anchoVista) / 2 - desplazamiento,
     y: (arriba + abajo - altoVista) / 2,
     ancho: anchoVista,
     alto: altoVista,
   };
+}
+
+function ajustarVista() {
+  if (!mapa.clientWidth || !mapa.clientHeight) return;
+  vistaRegional = calcularVista(datos.municipios, 1.13, true);
+  encuadrarTerritorio();
   const mar = obtener("mar");
-  mar.setAttribute("x", izquierda + ancho * 1.08);
-  mar.setAttribute("y", arriba + alto * 0.60);
-  establecerVista(vistaRegional);
+  const { y, alto } = vistaRegional;
+  mar.setAttribute("x", Math.max(...datos.municipios.map((m) => m.limites[2])) + alto * 0.055);
+  mar.setAttribute("y", y + alto * 0.59);
+}
+
+function encuadrarTerritorio() {
+  if (!vistaRegional || !mapa.clientWidth || !mapa.clientHeight) return;
+  if (mostrarLimitrofes) {
+    establecerVista(calcularVista([seleccion, ...municipiosLimitrofes()], 1.32));
+  } else if (comarca.value) {
+    establecerVista(calcularVista(municipiosDeLaComarca(), 1.32));
+  } else if (seleccion && capaInstalaciones.checked) {
+    establecerVista(calcularVista([seleccion], 1.5));
+  } else {
+    establecerVista(vistaRegional);
+  }
 }
 
 function zoom(factor) {
@@ -121,10 +203,18 @@ function construirMapa() {
     recinto.setAttribute("d", municipio.trazado);
     recinto.dataset.perfil = grupo(municipio);
     recinto.classList.add("municipio");
+    const aviso = avisoRecargaBreve(municipio);
+    recinto.classList.toggle("con-aviso", Boolean(aviso));
     recinto.addEventListener("pointermove", (evento) => {
       if (evento.pointerType !== "mouse" || arrastre?.movido) return;
       obtener("tooltip-nombre").textContent = municipio.nombre;
       obtener("tooltip-perfil").textContent = etiqueta(municipio);
+      const indicador = INDICADORES_MAPA[modoMapa.value];
+      const valor = obtener("tooltip-indicador");
+      valor.hidden = !indicador;
+      if (indicador) valor.textContent = `${indicador.nombre}: ${textoMedida(municipio[indicador.campo])}`;
+      obtener("tooltip-aviso").textContent = aviso;
+      obtener("tooltip-aviso").hidden = !aviso;
       tooltip.hidden = false;
       const panel = mapa.parentElement.getBoundingClientRect();
       const x = evento.clientX - panel.left + 14;
@@ -135,15 +225,24 @@ function construirMapa() {
     recinto.addEventListener("pointerleave", () => { tooltip.hidden = true; });
     recinto.addEventListener("click", () => {
       if (evitarClick) return;
-      seleccionar(municipio);
+      if (mostrarLimitrofes && municipio !== seleccion) abrirMunicipioDesdeLista(municipio);
+      else seleccionar(municipio);
       mostrarFichaEnMovil();
     });
     recintos.set(municipio.codigo_municipio, recinto);
     fragmento.append(recinto);
   }
   capas.append(fragmento);
-  new ResizeObserver(() => encuadrarRegion()).observe(mapa);
-  encuadrarRegion();
+  new ResizeObserver(ajustarVista).observe(mapa);
+  ajustarVista();
+}
+
+function avisoRecargaBreve(municipio) {
+  if (municipio.instalaciones_pendientes_relacionadas > 0) return "Asignación pendiente";
+  if (municipio.instalaciones_ausentes_relacionadas > 0 || municipio.hay_incertidumbre_sin_localizar) {
+    return "Aviso de recarga";
+  }
+  return "";
 }
 
 function avisoMunicipal(municipio) {
@@ -165,27 +264,43 @@ function avisoMunicipal(municipio) {
 
 function mostrarMedida(id, valor) {
   const campo = obtener(id);
-  campo.textContent = valor == null ? "Dato no disponible" : formato.format(valor);
+  campo.textContent = textoMedida(valor);
   campo.classList.toggle("sin-dato", valor == null);
 }
 
+function textoMedida(valor) {
+  return valor == null ? "Dato no disponible" : formato.format(valor);
+}
+
 function seleccionar(municipio) {
+  if (municipio && seleccion === municipio) return;
   if (seleccion) recintos.get(seleccion.codigo_municipio).classList.remove("seleccionado");
+  const estabaViendoLimitrofes = mostrarLimitrofes;
   seleccion = municipio;
+  mostrarLimitrofes = false;
+  actualizarLimitrofes();
+  if (estabaViendoLimitrofes) pintarMapa();
+  obtener("ficha-panel").hidden = !seleccion && Boolean(comarca.value);
   obtener("ficha-inicio").hidden = Boolean(seleccion);
   obtener("ficha").hidden = !seleccion;
   if (!seleccion) {
     obtener("anuncio-ficha").textContent = "Ficha cerrada.";
+    actualizarInstalaciones();
+    actualizarDispersion();
     return;
   }
 
   const recinto = recintos.get(municipio.codigo_municipio);
   recinto.classList.add("seleccionado");
   capas.append(recinto);
-  desplazarSiOculto(municipio);
+  if (vista) desplazarSiOculto(municipio);
 
   obtener("ficha-nombre").textContent = municipio.nombre;
   obtener("ficha-provincia").textContent = datos.provincias[municipio.codigo_provincia];
+  const abrirComarca = obtener("abrir-comarca");
+  abrirComarca.textContent = municipio.comarca ?? "";
+  abrirComarca.hidden = !municipio.comarca;
+  if (municipio.comarca) abrirComarca.setAttribute("aria-label", `Ver comarca ${municipio.comarca}`);
   const perfilFicha = obtener("ficha-perfil");
   perfilFicha.dataset.perfil = grupo(municipio);
   perfilFicha.lastElementChild.textContent = etiqueta(municipio);
@@ -196,7 +311,277 @@ function seleccionar(municipio) {
   obtener("ficha-aviso").textContent = aviso;
   obtener("ficha-aviso").hidden = !aviso;
   obtener("filtrar-perfil").hidden = municipio.perfil === null;
+  actualizarAccionComparar();
+  actualizarAccionRevision();
   obtener("anuncio-ficha").textContent = `Ficha de ${municipio.nombre}. ${etiqueta(municipio)}.`;
+  actualizarInstalaciones();
+  actualizarDispersion();
+  if (capaInstalaciones.checked && !comarca.value) encuadrarTerritorio();
+}
+
+function municipiosLimitrofes() {
+  return (seleccion?.limitrofes ?? []).map((codigo) => municipiosPorCodigo.get(codigo));
+}
+
+function abrirMunicipioDesdeLista(municipio) {
+  if (comarca.value && comarca.value !== municipio.comarca) comarca.value = "";
+  if (provincia.value && provincia.value !== municipio.codigo_provincia) provincia.value = "";
+  if (perfil.value && perfil.value !== grupo(municipio)) perfil.value = "";
+  if (!municipio.indice.includes(normalizar(busqueda.value))) busqueda.value = "";
+  seleccionar(municipio);
+  aplicarFiltros();
+}
+
+function botonMunicipio(municipio) {
+  const abrir = document.createElement("button");
+  abrir.type = "button";
+  abrir.className = "enlace-boton";
+  abrir.textContent = municipio.nombre;
+  abrir.addEventListener("click", () => {
+    abrirMunicipioDesdeLista(municipio);
+    obtener("ficha-titulo").focus();
+  });
+  return abrir;
+}
+
+function actualizarLimitrofes() {
+  const boton = obtener("ver-limitrofes");
+  const listaLimitrofes = obtener("lista-limitrofes");
+  boton.hidden = !seleccion?.limitrofes?.length;
+  boton.setAttribute("aria-expanded", String(mostrarLimitrofes));
+  boton.textContent = mostrarLimitrofes ? "Ocultar municipios limítrofes" : "Ver municipios limítrofes";
+  obtener("limites-listado").hidden = !mostrarLimitrofes;
+  listaLimitrofes.replaceChildren();
+  if (!mostrarLimitrofes) return;
+  const vecinos = municipiosLimitrofes().sort((a, b) => ordenar.compare(a.nombre, b.nombre));
+  for (const municipio of vecinos) {
+    const fila = document.createElement("li");
+    const puntos = document.createElement("strong");
+    puntos.textContent = textoMedida(municipio.puntos_con_municipio_admitido);
+    fila.append(botonMunicipio(municipio), puntos);
+    listaLimitrofes.append(fila);
+  }
+}
+
+function actualizarAccionComparar() {
+  const boton = obtener("comparar-municipio");
+  const incluido = comparados.has(seleccion?.codigo_municipio);
+  boton.disabled = !incluido && comparados.size === MAX_COMPARACION;
+  boton.textContent = incluido ? "Quitar de la comparación"
+    : boton.disabled ? "Comparación completa (3 de 3)" : "Añadir a comparación";
+  const enlace = obtener("ir-comparacion");
+  enlace.hidden = comparados.size === 0;
+  enlace.textContent = `Ver comparación (${comparados.size} de ${MAX_COMPARACION})`;
+}
+
+function alternarComparacion(municipio) {
+  const codigo = municipio.codigo_municipio;
+  const quitar = comparados.has(codigo);
+  if (!quitar && comparados.size === MAX_COMPARACION) return;
+  if (quitar) comparados.delete(codigo);
+  else comparados.add(codigo);
+  renderizarComparacion();
+  actualizarAccionComparar();
+  const accion = quitar ? "Quitado de la comparación" : "Añadido a la comparación";
+  obtener("anuncio-comparacion").textContent = `${municipio.nombre}. ${accion}. ${comparados.size} de ${MAX_COMPARACION} municipios.`;
+}
+
+function renderizarComparacion() {
+  const panel = obtener("comparacion");
+  const contenedor = obtener("comparacion-tabla");
+  panel.hidden = !comparados.size;
+  contenedor.replaceChildren();
+  if (!comparados.size) return;
+  const municipios = [...comparados].map((codigo) => municipiosPorCodigo.get(codigo));
+  const tabla = document.createElement("table");
+  tabla.setAttribute("aria-labelledby", "comparacion-titulo");
+  const cabecera = tabla.createTHead().insertRow();
+  const indicador = document.createElement("th");
+  indicador.scope = "col";
+  indicador.textContent = "Indicador";
+  cabecera.append(indicador);
+  for (const municipio of municipios) {
+    const columna = document.createElement("th");
+    columna.scope = "col";
+    const nombre = document.createElement("span");
+    nombre.textContent = municipio.nombre;
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "enlace-boton";
+    quitar.textContent = "Quitar";
+    quitar.setAttribute("aria-label", `Quitar ${municipio.nombre} de la comparación`);
+    quitar.addEventListener("click", () => {
+      alternarComparacion(municipio);
+      const destino = comparados.size ? panel : obtener(seleccion ? "comparar-municipio" : "busqueda");
+      destino.focus();
+    });
+    columna.append(nombre, quitar);
+    cabecera.append(columna);
+  }
+  const cuerpo = tabla.createTBody();
+  for (const [titulo, leer] of [
+    ["Vehículos con Distintivo 0", (m) => textoMedida(m.vehiculos_distintivo_0)],
+    ["Puntos de recarga con municipio validado", (m) => textoMedida(m.puntos_con_municipio_admitido)],
+    ["Población (2025)", (m) => textoMedida(m.poblacion_total)],
+    ["Perfil", etiqueta],
+    ["Avisos", (m) => avisoMunicipal(m) || "—"],
+  ]) {
+    const fila = cuerpo.insertRow();
+    const encabezado = document.createElement("th");
+    encabezado.scope = "row";
+    encabezado.textContent = titulo;
+    fila.append(encabezado);
+    for (const municipio of municipios) fila.insertCell().textContent = leer(municipio);
+  }
+  contenedor.append(tabla);
+}
+
+function municipiosDeLaComarca() {
+  return datos.municipios.filter((municipio) => municipio.comarca === comarca.value);
+}
+
+function actualizarResumenComarcal() {
+  const resumen = obtener("resumen-comarca");
+  const nombre = obtener("resumen-nombre");
+  resumen.hidden = !comarca.value;
+  obtener("ficha-panel").hidden = !seleccion && !resumen.hidden;
+  if (nombre.textContent === comarca.value) return;
+  nombre.textContent = comarca.value;
+  if (resumen.hidden) return;
+
+  const municipios = municipiosDeLaComarca();
+  const puntosInformados = municipios.map((m) => m.puntos_con_municipio_admitido).filter((valor) => valor != null);
+  const totalPuntos = puntosInformados.length ? puntosInformados.reduce((suma, valor) => suma + valor, 0) : null;
+  mostrarMedida("resumen-municipios", municipios.length);
+  mostrarMedida("resumen-puntos", totalPuntos);
+  mostrarMedida("resumen-avisos", municipios.filter(avisoRecargaBreve).length);
+  const cobertura = obtener("resumen-cobertura");
+  cobertura.hidden = puntosInformados.length === municipios.length;
+  cobertura.textContent = `Puntos de recarga informados en ${formato.format(puntosInformados.length)} de ${formato.format(municipios.length)} municipios.`;
+  ordenarMunicipiosComarca();
+}
+
+function ordenarMunicipiosComarca() {
+  const municipios = municipiosDeLaComarca();
+  const campo = obtener("orden-comarca").value;
+  if (campo !== "nombre") municipios.sort((a, b) => (b[campo] ?? -1) - (a[campo] ?? -1));
+  for (const [id, indicador] of [
+    ["resumen-col-puntos", "puntos_con_municipio_admitido"],
+    ["resumen-col-vehiculos", "vehiculos_distintivo_0"],
+  ]) {
+    const columna = obtener(id);
+    if (indicador === campo) columna.setAttribute("aria-sort", "descending");
+    else columna.removeAttribute("aria-sort");
+  }
+  const cuerpo = obtener("resumen-lista");
+  cuerpo.replaceChildren();
+  for (const municipio of municipios) {
+    const fila = cuerpo.insertRow();
+    const nombre = fila.insertCell();
+    nombre.append(botonMunicipio(municipio));
+    const aviso = avisoRecargaBreve(municipio);
+    if (aviso) {
+      const estado = document.createElement("small");
+      estado.className = "estado-recarga";
+      estado.textContent = aviso;
+      nombre.append(estado);
+    }
+    fila.insertCell().textContent = textoMedida(municipio.puntos_con_municipio_admitido);
+    fila.insertCell().textContent = textoMedida(municipio.vehiculos_distintivo_0);
+  }
+  cuerpo.closest(".tabla-scroll").scrollTop = 0;
+}
+
+function leerRevision() {
+  try {
+    const codigos = JSON.parse(localStorage.getItem(CLAVE_REVISION));
+    return new Set(Array.isArray(codigos) ? codigos.filter((codigo) => municipiosPorCodigo.has(codigo)) : []);
+  } catch {
+    return paraRevisar;
+  }
+}
+
+function actualizarAccionRevision() {
+  const guardado = paraRevisar.has(seleccion?.codigo_municipio);
+  obtener("guardar-revision").textContent = guardado ? "Quitar de la lista para revisar" : "Guardar para revisar";
+}
+
+function alternarRevision(municipio) {
+  const codigo = municipio.codigo_municipio;
+  const quitar = paraRevisar.has(codigo);
+  if (quitar) paraRevisar.delete(codigo);
+  else paraRevisar.add(codigo);
+  let aviso = "";
+  try {
+    localStorage.setItem(CLAVE_REVISION, JSON.stringify([...paraRevisar]));
+  } catch {
+    aviso = " La lista se mantendrá durante esta visita.";
+  }
+  actualizarAccionRevision();
+  renderizarRevision();
+  const accion = quitar ? "Quitado de la lista para revisar" : "Guardado para revisar";
+  obtener("anuncio-revision").textContent = `${municipio.nombre}. ${accion}.${aviso}`;
+}
+
+function municipiosParaRevisar() {
+  return [...paraRevisar].map((codigo) => municipiosPorCodigo.get(codigo));
+}
+
+function renderizarRevision() {
+  const panel = obtener("revision");
+  const acceso = obtener("ir-revision");
+  const total = paraRevisar.size;
+  const recuento = formato.format(total);
+  obtener("revision-recuento").textContent = recuento;
+  acceso.setAttribute("aria-label", `Para revisar, ${recuento} ${total === 1 ? "municipio guardado" : "municipios guardados"}`);
+  obtener("revision-vacia").hidden = total > 0;
+  obtener("revision-tabla").hidden = total === 0;
+  obtener("exportar-revision").hidden = total === 0;
+  const cuerpo = obtener("revision-lista");
+  cuerpo.replaceChildren();
+  for (const municipio of municipiosParaRevisar()) {
+    const fila = cuerpo.insertRow();
+    fila.insertCell().append(botonMunicipio(municipio));
+    fila.insertCell().textContent = textoMedida(municipio.vehiculos_distintivo_0);
+    fila.insertCell().textContent = textoMedida(municipio.puntos_con_municipio_admitido);
+    fila.insertCell().textContent = avisoMunicipal(municipio) || "—";
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.className = "enlace-boton";
+    quitar.textContent = "Quitar";
+    quitar.setAttribute("aria-label", `Quitar ${municipio.nombre} de la lista para revisar`);
+    quitar.addEventListener("click", () => {
+      alternarRevision(municipio);
+      panel.focus();
+    });
+    fila.insertCell().append(quitar);
+  }
+}
+
+function textoCsvRevision(municipios) {
+  const filas = [[
+    "Código INE", "Municipio", "Provincia", "Comarca", "Vehículos con Distintivo 0",
+    "Puntos de recarga con municipio validado", "Población (2025)", "Perfil", "Avisos",
+  ]];
+  for (const municipio of municipios) {
+    filas.push([
+      municipio.codigo_municipio, municipio.nombre, datos.provincias[municipio.codigo_provincia], municipio.comarca,
+      municipio.vehiculos_distintivo_0, municipio.puntos_con_municipio_admitido, municipio.poblacion_total,
+      etiqueta(municipio), avisoMunicipal(municipio),
+    ]);
+  }
+  const csv = filas.map((fila) => fila.map((valor) => `"${String(valor ?? "").replaceAll('"', '""')}"`).join(";")).join("\r\n");
+  return `\uFEFF${csv}\r\n`;
+}
+
+function exportarRevision() {
+  const csv = textoCsvRevision(municipiosParaRevisar());
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = "municipios-para-revisar.csv";
+  enlace.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function marcarSugerencia(indice, desplazar = false) {
@@ -234,6 +619,13 @@ function renderizarSugerencias() {
     const descripcion = document.createElement("small");
     descripcion.textContent = etiqueta(municipio);
     texto.append(nombre, descripcion);
+    const aviso = avisoRecargaBreve(municipio);
+    if (aviso) {
+      const estado = document.createElement("small");
+      estado.className = "estado-recarga";
+      estado.textContent = aviso;
+      texto.append(estado);
+    }
     fila.append(punto(grupo(municipio)), texto);
     fragmento.append(fila);
   }
@@ -317,58 +709,327 @@ function mostrarFichaEnMovil() {
 }
 
 function aplicarFiltros() {
+  const estabaViendoLimitrofes = mostrarLimitrofes;
+  mostrarLimitrofes = false;
+  if (estabaViendoLimitrofes) actualizarLimitrofes();
   const consulta = normalizar(busqueda.value);
   visibles = datos.municipios.filter((municipio) =>
     (!consulta || municipio.indice.includes(consulta))
+    && (!comarca.value || municipio.comarca === comarca.value)
     && (!provincia.value || municipio.codigo_provincia === provincia.value)
     && (!perfil.value || grupo(municipio) === perfil.value));
-  const codigos = new Set(visibles.map((municipio) => municipio.codigo_municipio));
-  for (const [codigo, recinto] of recintos) {
-    recinto.classList.toggle("atenuado", !codigos.has(codigo));
+  if (seleccion && !visibles.includes(seleccion)) seleccionar(null);
+  actualizarResumenComarcal();
+  pintarMapa();
+  if (estabaViendoLimitrofes) encuadrarTerritorio();
+  obtener("restablecer").disabled = !busqueda.value && !comarca.value && !provincia.value && !perfil.value;
+  if (!sugerencias.hidden) renderizarSugerencias();
+}
+
+function municipiosEnMapa() {
+  return mostrarLimitrofes ? [seleccion, ...municipiosLimitrofes()] : visibles;
+}
+
+function actualizarInstalaciones() {
+  const panel = obtener("instalaciones-panel");
+  const marcas = obtener("instalaciones-mapa");
+  panel.hidden = !capaInstalaciones.checked;
+  obtener("leyenda-instalaciones").hidden = panel.hidden;
+  marcas.replaceChildren();
+  if (panel.hidden) return;
+
+  const municipios = seleccion && !mostrarLimitrofes ? [seleccion] : municipiosEnMapa();
+  const delimitado = Boolean(comarca.value || mostrarLimitrofes || seleccion || municipios.length === 1);
+  const codigos = new Set(delimitado ? municipios.map((municipio) => municipio.codigo_municipio) : []);
+  const ubicaciones = new Map();
+  const elegir = obtener("instalacion-elegida");
+  const anterior = elegir.value;
+  elegir.replaceChildren(new Option("Elige una instalación", ""));
+  for (const [indice, instalacion] of datos.instalaciones.entries()) {
+    if (!codigos.has(instalacion.recinto)) continue;
+    const clave = instalacion.posicion.join(",");
+    if (!ubicaciones.has(clave)) ubicaciones.set(clave, []);
+    ubicaciones.get(clave).push(indice);
+    const sufijo = instalacion.pendiente ? " · Asignación pendiente" : "";
+    elegir.add(new Option(instalacion.nombre + sufijo, indice));
   }
-  if (seleccion && !codigos.has(seleccion.codigo_municipio)) seleccionar(null);
+  for (const indices of ubicaciones.values()) {
+    const instalacion = datos.instalaciones[indices[0]];
+    const marca = document.createElementNS(SVG, "circle");
+    marca.setAttribute("cx", instalacion.posicion[0]);
+    marca.setAttribute("cy", instalacion.posicion[1]);
+    marca.classList.add("instalacion-mapa");
+    marca.classList.toggle("pendiente", indices.some((indice) => datos.instalaciones[indice].pendiente));
+    const titulo = document.createElementNS(SVG, "title");
+    titulo.textContent = indices.length === 1 ? instalacion.nombre : `${indices.length} instalaciones en esta ubicación`;
+    marca.append(titulo);
+    marca.addEventListener("click", () => {
+      if (evitarClick) return;
+      elegir.value = indices.find((indice) => datos.instalaciones[indice].pendiente) ?? indices[0];
+      mostrarInstalacion();
+      if (pantallaEstrecha.matches) obtener("instalaciones-titulo").focus();
+    });
+    marcas.append(marca);
+  }
+  if ([...elegir.options].some((opcion) => opcion.value === anterior)) elegir.value = anterior;
+  const total = elegir.options.length - 1;
+  obtener("instalaciones-campo").hidden = !total;
+  const ambito = seleccion && !mostrarLimitrofes ? seleccion.nombre : "el ámbito mostrado";
+  const recuento = `${formato.format(total)} ${total === 1 ? "instalación" : "instalaciones"}`;
+  obtener("instalaciones-recuento").textContent = delimitado
+    ? `${recuento} en ${ambito}.`
+    : "Selecciona una comarca o un municipio para ver sus instalaciones.";
+  mostrarInstalacion();
+}
+
+function mostrarInstalacion() {
+  const elegir = obtener("instalacion-elegida");
+  const detalle = obtener("instalacion-detalle");
+  detalle.hidden = elegir.value === "";
+  if (detalle.hidden) return;
+  const instalacion = datos.instalaciones[Number(elegir.value)];
+  obtener("instalacion-estado").textContent = instalacion.pendiente
+    ? "Asignación municipal pendiente" : "Municipio validado";
+  obtener("instalacion-estado").classList.toggle("estado-recarga", instalacion.pendiente);
+  obtener("instalacion-cifras").textContent = `Puntos registrados: ${textoMedida(instalacion.puntos)} · Conectores: ${textoMedida(instalacion.conectores)}`;
+  const coincidentes = [...elegir.options].filter((opcion) => opcion.value !== ""
+    && datos.instalaciones[Number(opcion.value)].posicion.join(",") === instalacion.posicion.join(","));
+  const aviso = obtener("instalacion-coincidencias");
+  aviso.hidden = coincidentes.length <= 1;
+  aviso.textContent = `${coincidentes.length} instalaciones comparten esta ubicación.`;
+}
+
+function elementoSvg(tipo, atributos, texto = "") {
+  const elemento = document.createElementNS(SVG, tipo);
+  for (const [atributo, valor] of Object.entries(atributos)) elemento.setAttribute(atributo, valor);
+  if (texto) elemento.textContent = texto;
+  return elemento;
+}
+
+function abrirPuntoDispersion(municipios) {
+  if (municipios.length === 1) {
+    abrirMunicipioDesdeLista(municipios[0]);
+    obtener("ficha-titulo").focus();
+    return;
+  }
+  const primero = municipios[0];
+  const titulo = obtener("dispersion-coincidencias-titulo");
+  titulo.textContent = `${municipios.length} municipios con ${textoMedida(primero.vehiculos_distintivo_0)} vehículos y ${textoMedida(primero.puntos_con_municipio_admitido)} puntos`;
+  const listaMunicipios = obtener("dispersion-municipios");
+  listaMunicipios.replaceChildren();
+  for (const municipio of municipios) {
+    const fila = document.createElement("li");
+    fila.append(botonMunicipio(municipio));
+    listaMunicipios.append(fila);
+  }
+  obtener("dispersion-coincidencias").hidden = false;
+  titulo.focus();
+}
+
+function actualizarDispersion() {
+  if (!datos || !obtener("dispersion").open) return;
+  const dibujo = obtener("dispersion-grafico");
+  const leyenda = obtener("dispersion-leyenda");
+  const municipios = municipiosEnMapa();
+  const conDatos = municipios.filter((m) => m.vehiculos_distintivo_0 != null && m.puntos_con_municipio_admitido != null);
+  const omitidos = municipios.length - conDatos.length;
+  obtener("dispersion-recuento").textContent = conDatos.length
+    ? `${formato.format(conDatos.length)} ${conDatos.length === 1 ? "municipio" : "municipios"} con ambos recuentos.${omitidos ? ` Sin ambos datos: ${formato.format(omitidos)}.` : ""}`
+    : "Sin municipios con ambos recuentos para la selección actual.";
+  obtener("dispersion-coincidencias").hidden = true;
+  dibujo.replaceChildren();
+  leyenda.replaceChildren();
+  if (!conDatos.length) return;
+
+  const izquierda = 79, derecha = 727, arriba = 22, abajo = 295;
+  const maxVehiculos = Math.max(10000, ...datos.municipios.map((m) => m.vehiculos_distintivo_0 ?? 0));
+  const maxPuntos = Math.max(500, ...datos.municipios.map((m) => m.puntos_con_municipio_admitido ?? 0));
+  const x = (n) => izquierda + (derecha - izquierda) * Math.log1p(n) / Math.log1p(maxVehiculos);
+  const y = (n) => abajo - (abajo - arriba) * Math.log1p(n) / Math.log1p(maxPuntos);
+  const ejes = elementoSvg("g", { class: "dispersion-ejes", "aria-hidden": "true" });
+  for (const valor of [0, 1, 5, 20, 100, 500, 2000, 10000]) {
+    const cx = x(valor);
+    ejes.append(elementoSvg("line", { x1: cx, x2: cx, y1: arriba, y2: abajo }),
+      elementoSvg("text", { x: cx, y: abajo + 22, "text-anchor": "middle" }, formato.format(valor)));
+  }
+  for (const valor of [0, 1, 5, 20, 100, 500]) {
+    const cy = y(valor);
+    ejes.append(elementoSvg("line", { y1: cy, y2: cy, x1: izquierda, x2: derecha }),
+      elementoSvg("text", { x: izquierda - 9, y: cy + 4, "text-anchor": "end" }, formato.format(valor)));
+  }
+  ejes.append(elementoSvg("text", { x: (izquierda + derecha) / 2, y: 344, "text-anchor": "middle" }, "Vehículos con Distintivo 0"),
+    elementoSvg("text", { transform: "translate(20 160) rotate(-90)", "text-anchor": "middle" }, "Puntos de recarga validados"));
+  dibujo.append(ejes);
+
+  const porValor = new Map();
+  conDatos.sort((a, b) => a.vehiculos_distintivo_0 - b.vehiculos_distintivo_0
+    || a.puntos_con_municipio_admitido - b.puntos_con_municipio_admitido);
+  for (const municipio of conDatos) {
+    const clave = `${municipio.vehiculos_distintivo_0},${municipio.puntos_con_municipio_admitido}`;
+    if (!porValor.has(clave)) porValor.set(clave, []);
+    porValor.get(clave).push(municipio);
+  }
+  const puntos = [];
+  const perfilesPresentes = new Map();
+  for (const coincidencias of porValor.values()) {
+    const [primero] = coincidencias;
+    const perfil = coincidencias.every((m) => grupo(m) === grupo(primero)) ? grupo(primero) : "mixto";
+    perfilesPresentes.set(perfil, perfil === "mixto" ? "Coinciden varios perfiles" : etiqueta(primero));
+    const nombre = coincidencias.length > 1 ? `${coincidencias.length} municipios` : primero.nombre;
+    const descripcion = `${nombre}, ${textoMedida(primero.vehiculos_distintivo_0)} vehículos con Distintivo 0 y ${textoMedida(primero.puntos_con_municipio_admitido)} puntos validados`;
+    const marca = elementoSvg("circle", {
+      cx: x(primero.vehiculos_distintivo_0), cy: y(primero.puntos_con_municipio_admitido),
+      r: coincidencias.length > 1 ? 5 : 4, class: "dispersion-punto", role: "button",
+      tabindex: puntos.length ? -1 : 0, "data-perfil": perfil, "aria-label": descripcion,
+    });
+    marca.classList.toggle("seleccionado", coincidencias.includes(seleccion));
+    marca.append(elementoSvg("title", {}, descripcion));
+    marca.addEventListener("click", () => abrirPuntoDispersion(coincidencias));
+    puntos.push(marca);
+    dibujo.append(marca);
+  }
+  for (const [perfil, texto] of perfilesPresentes) {
+    const fila = document.createElement("li");
+    fila.append(punto(perfil), document.createTextNode(texto));
+    leyenda.append(fila);
+  }
+  dibujo.onkeydown = (evento) => {
+    const indice = puntos.indexOf(evento.target);
+    if (indice < 0) return;
+    if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      evento.target.dispatchEvent(new Event("click"));
+      return;
+    }
+    const avance = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
+    if (!avance && evento.key !== "Home" && evento.key !== "End") return;
+    evento.preventDefault();
+    let siguiente = Math.max(0, Math.min(indice + avance, puntos.length - 1));
+    if (evento.key === "Home") siguiente = 0;
+    if (evento.key === "End") siguiente = puntos.length - 1;
+    evento.target.setAttribute("tabindex", "-1");
+    puntos[siguiente].setAttribute("tabindex", "0");
+    puntos[siguiente].focus();
+  };
+}
+
+function pintarMapa() {
+  const codigos = new Set(visibles.map((municipio) => municipio.codigo_municipio));
+  const vecinos = new Set(mostrarLimitrofes ? seleccion.limitrofes : []);
+  for (const [codigo, recinto] of recintos) {
+    const destacado = mostrarLimitrofes ? vecinos.has(codigo) || seleccion.codigo_municipio === codigo : codigos.has(codigo);
+    recinto.classList.toggle("atenuado", !destacado);
+    recinto.classList.toggle("limitrofe", vecinos.has(codigo));
+  }
   tooltip.hidden = true;
-  const total = visibles.length;
-  obtener("recuento").textContent = `${formato.format(total)} ${total === 1 ? "municipio" : "municipios"}`;
+  const tituloIndicador = INDICADORES_MAPA[modoMapa.value]?.nombre ?? "Perfiles municipales";
+  obtener("titulo-mapa").textContent = mostrarLimitrofes ? "Municipios limítrofes" : comarca.value || tituloIndicador;
+  const total = mostrarLimitrofes ? vecinos.size : visibles.length;
+  const unidad = total === 1 ? "municipio" : "municipios";
+  obtener("recuento").textContent = `${formato.format(total)} ${unidad}`;
   const mensaje = obtener("mapa-mensaje");
   mensaje.hidden = total > 0;
   mensaje.textContent = "Sin coincidencias. Prueba a cambiar la búsqueda o los filtros.";
-  obtener("restablecer").disabled = !busqueda.value && !provincia.value && !perfil.value;
-  if (!sugerencias.hidden) renderizarSugerencias();
+  actualizarInstalaciones();
+  actualizarDispersion();
+}
+
+function filtrosTerritorialesCompatibles() {
+  return !comarca.value || !provincia.value || datos.municipios.some((municipio) =>
+    municipio.comarca === comarca.value && municipio.codigo_provincia === provincia.value);
+}
+
+function aplicarComarca() {
+  if (!filtrosTerritorialesCompatibles()) provincia.value = "";
+  aplicarFiltros();
+  encuadrarTerritorio();
 }
 
 function conectarControles() {
   const provincias = Object.entries(datos.provincias).sort((a, b) => ordenar.compare(a[1], b[1]));
   for (const [codigo, nombre] of provincias) provincia.add(new Option(nombre, codigo));
+  const comarcas = [...new Set(datos.municipios.map((municipio) => municipio.comarca).filter(Boolean))].sort(ordenar.compare);
+  for (const nombre of comarcas) comarca.add(new Option(nombre, nombre));
+  comarca.disabled = !comarcas.length;
   obtener("leyenda").closest("details").open = !pantallaEstrecha.matches;
   for (const [codigo, nombre] of [...Object.entries(datos.perfiles), [SIN_PERFIL, "Sin perfil"]]) {
     perfil.add(new Option(nombre, codigo));
-    const fila = document.createElement("li");
-    fila.append(punto(codigo), document.createTextNode(nombre));
-    obtener("leyenda").append(fila);
   }
-  for (const control of [busqueda, provincia, perfil]) control.disabled = false;
+  actualizarColoresMapa();
+  for (const control of [busqueda, provincia, perfil, modoMapa]) control.disabled = false;
+  modoMapa.addEventListener("change", () => {
+    actualizarColoresMapa();
+    pintarMapa();
+  });
+  capaInstalaciones.disabled = !datos.instalaciones?.length;
+  if (datos.versiones?.captura_recarga) {
+    const captura = new Date(`${datos.versiones.captura_recarga}T00:00:00Z`);
+    const fecha = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" }).format(captura);
+    obtener("instalaciones-captura").textContent = `Inventario del ${fecha}.`;
+    const fechaInventario = obtener("fecha-inventario");
+    fechaInventario.textContent = fecha;
+    fechaInventario.dateTime = datos.versiones.captura_recarga;
+  }
+  capaInstalaciones.addEventListener("change", () => {
+    actualizarInstalaciones();
+    if (seleccion && !comarca.value && !mostrarLimitrofes) encuadrarTerritorio();
+  });
+  obtener("instalacion-elegida").addEventListener("change", mostrarInstalacion);
+  obtener("dispersion").addEventListener("toggle", actualizarDispersion);
+  obtener("orden-comarca").addEventListener("change", ordenarMunicipiosComarca);
+  obtener("guardar-revision").addEventListener("click", () => alternarRevision(seleccion));
+  obtener("exportar-revision").addEventListener("click", exportarRevision);
+  window.addEventListener("storage", (evento) => {
+    if (evento.key === CLAVE_REVISION || evento.key === null) {
+      paraRevisar = leerRevision();
+      actualizarAccionRevision();
+      renderizarRevision();
+    }
+  });
   formulario.addEventListener("submit", (evento) => evento.preventDefault());
   conectarBuscador();
-  provincia.addEventListener("change", () => aplicarFiltros());
+  comarca.addEventListener("change", aplicarComarca);
+  provincia.addEventListener("change", () => {
+    if (!filtrosTerritorialesCompatibles()) {
+      comarca.value = "";
+      aplicarComarca();
+    } else {
+      aplicarFiltros();
+    }
+  });
   perfil.addEventListener("change", () => aplicarFiltros());
   formulario.addEventListener("reset", (evento) => {
     evento.preventDefault();
-    busqueda.value = provincia.value = perfil.value = "";
-    aplicarFiltros();
+    busqueda.value = comarca.value = provincia.value = perfil.value = "";
+    aplicarComarca();
     busqueda.focus();
     cerrarSugerencias();
   });
   obtener("filtrar-perfil").addEventListener("click", () => {
     if (!seleccion || seleccion.perfil === null) return;
-    busqueda.value = provincia.value = "";
+    busqueda.value = comarca.value = provincia.value = "";
     perfil.value = seleccion.perfil;
-    aplicarFiltros();
+    aplicarComarca();
     busqueda.focus();
     abrirSugerencias();
   });
+  obtener("abrir-comarca").addEventListener("click", () => {
+    comarca.value = seleccion.comarca;
+    busqueda.value = perfil.value = "";
+    aplicarComarca();
+    comarca.focus();
+  });
+  obtener("ver-limitrofes").addEventListener("click", () => {
+    mostrarLimitrofes = !mostrarLimitrofes;
+    actualizarLimitrofes();
+    pintarMapa();
+    encuadrarTerritorio();
+  });
+  obtener("comparar-municipio").addEventListener("click", () => alternarComparacion(seleccion));
   obtener("cerrar-ficha").addEventListener("click", () => {
+    const estabaViendoLimitrofes = mostrarLimitrofes;
     seleccionar(null);
+    if (estabaViendoLimitrofes) encuadrarTerritorio();
     busqueda.focus();
     cerrarSugerencias();
   });
@@ -414,14 +1075,17 @@ function mostrarErrorDeCarga(estado, detalle) {
 
 async function iniciar() {
   try {
-    const respuesta = await fetch("datos/municipios.json");
+    const respuesta = await fetch("datos/municipios.json?v=5");
     if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
     datos = await respuesta.json();
     for (const municipio of datos.municipios) {
       municipio.nombre = nombreMunicipio(municipio.nombre_municipio);
       municipio.indice = normalizar(`${municipio.nombre_municipio} ${municipio.nombre} ${municipio.codigo_municipio}`);
+      municipiosPorCodigo.set(municipio.codigo_municipio, municipio);
     }
     datos.municipios.sort((a, b) => ordenar.compare(a.nombre, b.nombre));
+    paraRevisar = leerRevision();
+    renderizarRevision();
     construirMapa();
     conectarControles();
     aplicarFiltros();
@@ -432,6 +1096,25 @@ async function iniciar() {
       "No se han podido cargar los municipios. Genera los datos del visor y vuelve a cargar la página.",
     );
   }
+}
+
+function conectarNavegacion() {
+  const enlaces = [...document.querySelectorAll(".navegacion-principal a, #ir-revision")];
+  const dispersion = obtener("dispersion");
+
+  function marcarSeccion() {
+    const destino = window.location.hash;
+    if (destino === "#dispersion") dispersion.open = true;
+    const activo = enlaces.find((enlace) => enlace.hash === destino) ?? enlaces[0];
+    for (const enlace of enlaces) {
+      if (enlace === activo) enlace.setAttribute("aria-current", "location");
+      else enlace.removeAttribute("aria-current");
+    }
+  }
+
+  obtener("ir-analisis").addEventListener("click", () => { dispersion.open = true; });
+  window.addEventListener("hashchange", marcarSeccion);
+  marcarSeccion();
 }
 
 function conectarTema() {
@@ -460,8 +1143,9 @@ function conectarTema() {
   });
 }
 
-if (sugerencias && obtener("tema")) {
+if (sugerencias && comarca && modoMapa && capaInstalaciones && obtener("tema") && obtener("ir-analisis")) {
   conectarTema();
+  conectarNavegacion();
   iniciar();
 } else {
   mostrarErrorDeCarga(
