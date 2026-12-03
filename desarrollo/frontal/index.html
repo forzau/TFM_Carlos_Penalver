@@ -6,8 +6,8 @@
   <title>Atlas de Recarga · Comunitat Valenciana</title>
   <meta name="description" content="Explora la oferta de recarga pública y la demanda potencial por municipio en la Comunitat Valenciana.">
   <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png">
-  <link rel="stylesheet" href="estilos.css?v=8">
-  <script src="visor.js?v=7" defer></script>
+  <link rel="stylesheet" href="estilos.css?v=9">
+  <script src="visor.js?v=8" defer></script>
 </head>
 <body>
   <header class="cabecera">
@@ -51,15 +51,27 @@
           </div>
         </div>
       </div>
-      <label class="campo">Comarca
-        <select id="comarca" disabled><option value="">Todas las comarcas</option></select>
-      </label>
-      <label class="campo">Provincia
-        <select id="provincia" disabled><option value="">Todas las provincias</option></select>
-      </label>
-      <label class="campo">Perfil
-        <select id="perfil" disabled><option value="">Todos los perfiles</option></select>
-      </label>
+      <div class="campo">
+        <span id="etiqueta-comarca">Comarca</span>
+        <details id="comarca" class="filtro-multiple">
+          <summary aria-labelledby="etiqueta-comarca valor-comarca"><span id="valor-comarca" data-todos="Todas las comarcas">Todas las comarcas</span></summary>
+          <fieldset class="opciones-filtro" aria-labelledby="etiqueta-comarca"></fieldset>
+        </details>
+      </div>
+      <div class="campo">
+        <span id="etiqueta-provincia">Provincia</span>
+        <details id="provincia" class="filtro-multiple">
+          <summary aria-labelledby="etiqueta-provincia valor-provincia"><span id="valor-provincia" data-todos="Todas las provincias">Todas las provincias</span></summary>
+          <fieldset class="opciones-filtro" aria-labelledby="etiqueta-provincia"></fieldset>
+        </details>
+      </div>
+      <div class="campo">
+        <span id="etiqueta-perfil">Perfil</span>
+        <details id="perfil" class="filtro-multiple">
+          <summary aria-labelledby="etiqueta-perfil valor-perfil"><span id="valor-perfil" data-todos="Todos los perfiles">Todos los perfiles</span></summary>
+          <fieldset class="opciones-filtro" aria-labelledby="etiqueta-perfil"></fieldset>
+        </details>
+      </div>
       <button id="restablecer" type="reset" class="boton secundario" disabled>Restablecer</button>
     </form>
 
@@ -126,7 +138,7 @@
             <p id="ficha-aviso" class="aviso" hidden></p>
             <div class="ficha-acciones">
               <button type="button" id="filtrar-perfil" class="boton principal">Ver municipios de este perfil <span aria-hidden="true">→</span></button>
-              <button type="button" id="ver-limitrofes" class="boton secundario" aria-expanded="false" aria-controls="limites-listado">Ver municipios limítrofes</button>
+              <button type="button" id="ver-limitrofes" class="boton secundario" aria-expanded="false" aria-controls="limites-listado">Ver municipios colindantes</button>
               <button type="button" id="comparar-municipio" class="boton secundario">Añadir a comparación</button>
               <button type="button" id="guardar-revision" class="boton secundario">Guardar para revisar</button>
               <a id="ir-comparacion" href="#comparacion" hidden></a>
@@ -175,7 +187,7 @@
               </select>
             </label>
           </div>
-          <div class="tabla-scroll resumen-tabla" role="region" aria-label="Municipios de la comarca" tabindex="0">
+          <div class="tabla-scroll resumen-tabla" role="region" aria-label="Municipios del resumen comarcal" tabindex="0">
             <table aria-labelledby="resumen-nombre">
               <thead><tr><th scope="col">Municipio</th><th id="resumen-col-puntos" scope="col" aria-label="Puntos de recarga validados">Puntos</th><th id="resumen-col-vehiculos" scope="col" aria-label="Vehículos con Distintivo 0">Distintivo 0</th></tr></thead>
               <tbody id="resumen-lista"></tbody>

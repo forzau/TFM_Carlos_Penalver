@@ -22,12 +22,12 @@ Abre el [visor local](http://127.0.0.1:8000/). La web usa HTML, CSS y JavaScript
 
 ## Qué puedes hacer
 
-- **Explorar el territorio.** Buscar municipios y filtrar por comarca, provincia o perfil. Cambiar el mapa entre perfiles, puntos de recarga validados y vehículos con Distintivo 0.
-- **Comparar municipios.** Consultar la ficha y los limítrofes, abrir el resumen comarcal o comparar hasta tres municipios con sus indicadores y avisos.
+- **Explorar el territorio.** Buscar municipios y seleccionar varias comarcas, provincias o perfiles a la vez. Cambiar el mapa entre perfiles, puntos de recarga validados y vehículos con Distintivo 0.
+- **Comparar municipios.** Consultar la ficha y los municipios colindantes, abrir el resumen comarcal o comparar hasta tres municipios con sus indicadores y avisos.
 - **Examinar la oferta registrada.** Mostrar las instalaciones del inventario y consultar su ubicación, sus puntos, sus conectores y el estado de su asignación municipal.
 - **Revisar casos.** Abrir una ficha desde el gráfico de dispersión o guardar municipios en una lista del navegador y exportarla a CSV.
 
-Para un primer recorrido, busca **Albatera**. Su ficha muestra 10 puntos de recarga con municipio validado y un aviso de asignación pendiente. Desde allí puedes abrir la Vega Baja y comparar Albatera con un municipio limítrofe como Crevillent.
+Para un primer recorrido, busca **Albatera**. Su ficha muestra 10 puntos de recarga con municipio validado y un aviso de asignación pendiente. Desde allí puedes abrir la Vega Baja y comparar Albatera con un municipio colindante como Crevillent.
 
 ## Datos y metodología
 

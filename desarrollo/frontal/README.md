@@ -13,7 +13,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory desarrollo/frontal
 
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El JSON incluido en
 `desarrollo/frontal/datos/municipios.json` contiene los recintos, indicadores,
-perfiles, comarcas, municipios limítrofes e instalaciones representadas. La ejecución
+perfiles, comarcas, municipios colindantes e instalaciones representadas. La ejecución
 utiliza la biblioteca estándar de Python y los archivos incluidos. Para detener el servidor,
 pulsa Ctrl+C.
 
@@ -33,18 +33,20 @@ El acceso «Para revisar» muestra el número de municipios guardados.
 | `Puebla de San Miguel` | Sin perfil · 65 vehículos · 0 puntos · 53 habitantes · aviso de exclusión. |
 
 Desde la ficha de Albatera, abre El Baix Segura / la Vega Baja para ver sus
-27 municipios. En «Ver municipios limítrofes» aparecen siete, entre ellos
+27 municipios. En «Ver municipios colindantes» aparecen siete, entre ellos
 Crevillent, de El Baix Vinalopó. Añade ambos municipios a la comparación para
 ver sus cifras y avisos en paralelo. Se pueden comparar hasta tres municipios.
 
 El resumen de la Vega Baja muestra 27 municipios, 321 puntos de recarga
 validados y 8 municipios con avisos de recarga. Sus totales y su lista abarcan
-toda la comarca seleccionada. La lista se puede ordenar por municipio, puntos
-de recarga o vehículos con Distintivo 0.
+todas las comarcas seleccionadas. La lista se puede ordenar por municipio,
+puntos de recarga o vehículos con Distintivo 0.
 
 Usa «Colorear por» para elegir el perfil, los puntos de recarga validados o
 los vehículos con Distintivo 0. Cada indicador emplea los mismos rangos con
 cualquier filtro. El cero y los datos ausentes tienen categorías propias.
+Los perfiles se ordenan de menor a mayor mediana de vehículos con Distintivo 0
+por municipio. «Sin perfil» aparece al final.
 
 «Guardar para revisar» añade un municipio a una lista que conserva su contenido
 al recargar en el mismo navegador. Ábrela desde «Para revisar» en la parte
@@ -64,9 +66,11 @@ aplican `log(1 + valor)` y las marcas muestran los recuentos originales.
 Pulsa un punto para abrir la ficha. Cuando coinciden varios municipios,
 puedes elegirlos desde la lista que se abre en el gráfico.
 
-Prueba también a pasar el ratón por un recinto del mapa, pulsar «Ver municipios
-de este perfil», combinar filtros de provincia y perfil, restablecerlos y mover
-o acercar el mapa. Las sugerencias se abren en el buscador y respetan los filtros.
+Puedes marcar varias comarcas, provincias y perfiles. Cada desplegable admite
+cualquiera de las opciones marcadas y el mapa aplica todos los filtros activos.
+Con todas las casillas de un desplegable vacías, ese filtro incluye todas sus
+opciones. «Restablecer» limpia la búsqueda y las selecciones. Las sugerencias
+se abren en el buscador y respetan los filtros.
 Usa las flechas para recorrerlas, Intro para elegir y Esc para cerrar el
 desplegable. El botón «Modo oscuro» está en la cabecera y guarda la elección
 en el navegador.
@@ -81,7 +85,7 @@ coincidencia de ambos recuentos. La etiqueta de cada grupo procede del apartado
 recintos, sus partes y sus huecos en trazados con resolución de un metro.
 
 La tabla `datos/comarcas.csv` relaciona los códigos INE con 33 comarcas. El
-exportador comprueba que cubre los 542 códigos de Gold. Los municipios limítrofes
+exportador comprueba que cubre los 542 códigos de Gold. Los municipios colindantes
 se calculan a partir de tramos compartidos de longitud positiva entre los
 recintos de Gold. Un contacto en un único punto queda fuera del cálculo.
 

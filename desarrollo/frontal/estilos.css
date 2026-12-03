@@ -138,7 +138,7 @@ main {
   border-radius: 13px;
 }
 .campo { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: var(--suave); font-size: 13px; font-weight: 650; }
-.campo input, .campo select, .mapa-modo select, .boton {
+.campo input[type="text"], .campo select, .filtro-multiple summary, .mapa-modo select, .boton {
   min-height: 42px;
   padding: 8px 11px;
   border: 1px solid var(--borde-control);
@@ -148,10 +148,36 @@ main {
   font-size: 14px;
   font-weight: 550;
 }
-.campo input { width: 100%; padding-left: 37px; }
+.campo input[type="text"] { width: 100%; padding-left: 37px; }
 .campo input::placeholder { color: var(--suave); }
 .busqueda { position: relative; }
 .busqueda svg { position: absolute; top: 11px; left: 10px; width: 20px; fill: none; stroke: var(--suave); stroke-width: 1.7; pointer-events: none; }
+.filtro-multiple { position: relative; }
+.filtro-multiple summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.filtro-multiple summary::-webkit-details-marker { display: none; }
+.filtro-multiple summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filtro-multiple summary::after { content: ""; flex: none; width: 6px; height: 6px; margin-right: 1px; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-2px) rotate(45deg); }
+.filtro-multiple[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.opciones-filtro {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(360px, calc(100vw - 46px));
+  max-height: min(280px, 44vh);
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--borde-control);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--tinta);
+}
+.opciones-filtro label { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
+.opciones-filtro label:hover, .opciones-filtro label:focus-within { background: var(--acento-suave); }
+.opciones-filtro input { flex: none; accent-color: var(--acento); }
 .secundario:hover:not(:disabled), .mapa-controles button:hover:not(:disabled) { background: var(--acento-suave); }
 .principal { background: var(--acento); color: var(--acento-tinta); border-color: var(--acento); text-align: left; width: 100%; }
 .principal:hover { background: var(--acento-hover); }
@@ -390,6 +416,7 @@ a { color: var(--acento); text-underline-offset: 3px; }
   .tema span { display: none; }
   main { padding-inline: 18px; }
   .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #comarca .opciones-filtro, #perfil .opciones-filtro { right: 0; left: auto; }
   .filtros .boton { grid-column: -2 / -1; justify-self: end; }
   .mapa-indicacion { display: none; }
 }

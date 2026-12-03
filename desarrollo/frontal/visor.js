@@ -8,6 +8,7 @@ const busqueda = obtener("busqueda");
 const comarca = obtener("comarca");
 const provincia = obtener("provincia");
 const perfil = obtener("perfil");
+const filtrosMultiples = [comarca, provincia, perfil];
 const modoMapa = obtener("modo-mapa");
 const capaInstalaciones = obtener("capa-instalaciones");
 const lista = obtener("lista");
@@ -34,6 +35,7 @@ const INDICADORES_MAPA = {
 const pantallaEstrecha = window.matchMedia("(max-width: 760px)");
 
 let datos;
+let perfilesOrdenados = [];
 let visibles = [];
 let indiceActivo = -1;
 let seleccion = null;
@@ -69,6 +71,18 @@ function grupo(municipio) {
   return municipio.perfil ?? SIN_PERFIL;
 }
 
+function ordenarPerfilesPorParque() {
+  const perfiles = Object.entries(datos.perfiles).map(([codigo, nombre]) => {
+    const parque = datos.municipios.filter((municipio) => municipio.perfil === codigo)
+      .map((municipio) => municipio.vehiculos_distintivo_0).filter(Number.isFinite).sort((a, b) => a - b);
+    const mitad = Math.floor(parque.length / 2);
+    const mediana = parque.length ? (parque[Math.floor((parque.length - 1) / 2)] + parque[mitad]) / 2 : Infinity;
+    return { codigo, nombre, mediana };
+  });
+  perfiles.sort((a, b) => a.mediana - b.mediana);
+  return [...perfiles.map(({ codigo, nombre }) => [codigo, nombre]), [SIN_PERFIL, "Sin perfil"]];
+}
+
 function punto(perfilMunicipal) {
   const marca = document.createElement("span");
   marca.className = "punto";
@@ -92,7 +106,7 @@ function actualizarColoresMapa() {
   tooltip.hidden = true;
 
   if (!indicador) {
-    for (const [codigo, nombre] of [...Object.entries(datos.perfiles), [SIN_PERFIL, "Sin perfil"]]) {
+    for (const [codigo, nombre] of perfilesOrdenados) {
       const fila = document.createElement("li");
       fila.append(punto(codigo), document.createTextNode(nombre));
       leyenda.append(fila);
@@ -161,10 +175,11 @@ function ajustarVista() {
 
 function encuadrarTerritorio() {
   if (!vistaRegional || !mapa.clientWidth || !mapa.clientHeight) return;
+  const comarcas = valoresElegidos(comarca);
   if (mostrarLimitrofes) {
     establecerVista(calcularVista([seleccion, ...municipiosLimitrofes()], 1.32));
-  } else if (comarca.value) {
-    establecerVista(calcularVista(municipiosDeLaComarca(), 1.32));
+  } else if (comarcas.length) {
+    establecerVista(calcularVista(municipiosDeComarcas(comarcas), 1.32));
   } else if (seleccion && capaInstalaciones.checked) {
     establecerVista(calcularVista([seleccion], 1.5));
   } else {
@@ -280,7 +295,7 @@ function seleccionar(municipio) {
   mostrarLimitrofes = false;
   actualizarLimitrofes();
   if (estabaViendoLimitrofes) pintarMapa();
-  obtener("ficha-panel").hidden = !seleccion && Boolean(comarca.value);
+  obtener("ficha-panel").hidden = !seleccion && valoresElegidos(comarca).length > 0;
   obtener("ficha-inicio").hidden = Boolean(seleccion);
   obtener("ficha").hidden = !seleccion;
   if (!seleccion) {
@@ -316,7 +331,7 @@ function seleccionar(municipio) {
   obtener("anuncio-ficha").textContent = `Ficha de ${municipio.nombre}. ${etiqueta(municipio)}.`;
   actualizarInstalaciones();
   actualizarDispersion();
-  if (capaInstalaciones.checked && !comarca.value) encuadrarTerritorio();
+  if (capaInstalaciones.checked && !valoresElegidos(comarca).length) encuadrarTerritorio();
 }
 
 function municipiosLimitrofes() {
@@ -324,9 +339,10 @@ function municipiosLimitrofes() {
 }
 
 function abrirMunicipioDesdeLista(municipio) {
-  if (comarca.value && comarca.value !== municipio.comarca) comarca.value = "";
-  if (provincia.value && provincia.value !== municipio.codigo_provincia) provincia.value = "";
-  if (perfil.value && perfil.value !== grupo(municipio)) perfil.value = "";
+  for (const [filtro, valor] of [[comarca, municipio.comarca], [provincia, municipio.codigo_provincia], [perfil, grupo(municipio)]]) {
+    const elegidos = valoresElegidos(filtro);
+    if (elegidos.length && !elegidos.includes(valor)) marcarFiltro(filtro);
+  }
   if (!municipio.indice.includes(normalizar(busqueda.value))) busqueda.value = "";
   seleccionar(municipio);
   aplicarFiltros();
@@ -349,7 +365,7 @@ function actualizarLimitrofes() {
   const listaLimitrofes = obtener("lista-limitrofes");
   boton.hidden = !seleccion?.limitrofes?.length;
   boton.setAttribute("aria-expanded", String(mostrarLimitrofes));
-  boton.textContent = mostrarLimitrofes ? "Ocultar municipios limítrofes" : "Ver municipios limítrofes";
+  boton.textContent = mostrarLimitrofes ? "Ocultar municipios colindantes" : "Ver municipios colindantes";
   obtener("limites-listado").hidden = !mostrarLimitrofes;
   listaLimitrofes.replaceChildren();
   if (!mostrarLimitrofes) return;
@@ -436,20 +452,21 @@ function renderizarComparacion() {
   contenedor.append(tabla);
 }
 
-function municipiosDeLaComarca() {
-  return datos.municipios.filter((municipio) => municipio.comarca === comarca.value);
+function municipiosDeComarcas(comarcas) {
+  return datos.municipios.filter((municipio) => comarcas.includes(municipio.comarca));
 }
 
-function actualizarResumenComarcal() {
+function actualizarResumenComarcal(comarcas) {
   const resumen = obtener("resumen-comarca");
-  const nombre = obtener("resumen-nombre");
-  resumen.hidden = !comarca.value;
+  resumen.hidden = !comarcas.length;
   obtener("ficha-panel").hidden = !seleccion && !resumen.hidden;
-  if (nombre.textContent === comarca.value) return;
-  nombre.textContent = comarca.value;
   if (resumen.hidden) return;
+  const clave = JSON.stringify(comarcas);
+  if (resumen.dataset.comarcas === clave) return;
+  resumen.dataset.comarcas = clave;
+  obtener("resumen-nombre").textContent = comarcas.length === 1 ? comarcas[0] : `${formato.format(comarcas.length)} comarcas seleccionadas`;
 
-  const municipios = municipiosDeLaComarca();
+  const municipios = municipiosDeComarcas(comarcas);
   const puntosInformados = municipios.map((m) => m.puntos_con_municipio_admitido).filter((valor) => valor != null);
   const totalPuntos = puntosInformados.length ? puntosInformados.reduce((suma, valor) => suma + valor, 0) : null;
   mostrarMedida("resumen-municipios", municipios.length);
@@ -462,7 +479,7 @@ function actualizarResumenComarcal() {
 }
 
 function ordenarMunicipiosComarca() {
-  const municipios = municipiosDeLaComarca();
+  const municipios = municipiosDeComarcas(valoresElegidos(comarca));
   const campo = obtener("orden-comarca").value;
   if (campo !== "nombre") municipios.sort((a, b) => (b[campo] ?? -1) - (a[campo] ?? -1));
   for (const [id, indicador] of [
@@ -708,21 +725,39 @@ function mostrarFichaEnMovil() {
   }
 }
 
+function valoresElegidos(filtro) {
+  return [...filtro.querySelectorAll("input:checked")].map((opcion) => opcion.value);
+}
+
+function marcarFiltro(filtro, ...valores) {
+  for (const opcion of filtro.querySelectorAll("input")) opcion.checked = valores.includes(opcion.value);
+}
+
+function actualizarTextoFiltro(filtro) {
+  const elegidas = filtro.querySelectorAll("input:checked");
+  const texto = filtro.querySelector("summary span");
+  if (!elegidas.length) texto.textContent = texto.dataset.todos;
+  else if (elegidas.length === 1) texto.textContent = elegidas[0].parentElement.textContent;
+  else texto.textContent = `${formato.format(elegidas.length)} opciones seleccionadas`;
+}
+
 function aplicarFiltros() {
   const estabaViendoLimitrofes = mostrarLimitrofes;
   mostrarLimitrofes = false;
   if (estabaViendoLimitrofes) actualizarLimitrofes();
   const consulta = normalizar(busqueda.value);
+  const [comarcas, provincias, perfiles] = filtrosMultiples.map(valoresElegidos);
   visibles = datos.municipios.filter((municipio) =>
     (!consulta || municipio.indice.includes(consulta))
-    && (!comarca.value || municipio.comarca === comarca.value)
-    && (!provincia.value || municipio.codigo_provincia === provincia.value)
-    && (!perfil.value || grupo(municipio) === perfil.value));
+    && (!comarcas.length || comarcas.includes(municipio.comarca))
+    && (!provincias.length || provincias.includes(municipio.codigo_provincia))
+    && (!perfiles.length || perfiles.includes(grupo(municipio))));
   if (seleccion && !visibles.includes(seleccion)) seleccionar(null);
-  actualizarResumenComarcal();
+  actualizarResumenComarcal(comarcas);
   pintarMapa();
   if (estabaViendoLimitrofes) encuadrarTerritorio();
-  obtener("restablecer").disabled = !busqueda.value && !comarca.value && !provincia.value && !perfil.value;
+  filtrosMultiples.forEach(actualizarTextoFiltro);
+  obtener("restablecer").disabled = !busqueda.value && !comarcas.length && !provincias.length && !perfiles.length;
   if (!sugerencias.hidden) renderizarSugerencias();
 }
 
@@ -739,7 +774,7 @@ function actualizarInstalaciones() {
   if (panel.hidden) return;
 
   const municipios = seleccion && !mostrarLimitrofes ? [seleccion] : municipiosEnMapa();
-  const delimitado = Boolean(comarca.value || mostrarLimitrofes || seleccion || municipios.length === 1);
+  const delimitado = Boolean(valoresElegidos(comarca).length || mostrarLimitrofes || seleccion || municipios.length === 1);
   const codigos = new Set(delimitado ? municipios.map((municipio) => municipio.codigo_municipio) : []);
   const ubicaciones = new Map();
   const elegir = obtener("instalacion-elegida");
@@ -778,7 +813,7 @@ function actualizarInstalaciones() {
   const recuento = `${formato.format(total)} ${total === 1 ? "instalación" : "instalaciones"}`;
   obtener("instalaciones-recuento").textContent = delimitado
     ? `${recuento} en ${ambito}.`
-    : "Selecciona una comarca o un municipio para ver sus instalaciones.";
+    : "Selecciona al menos una comarca o un municipio para ver sus instalaciones.";
   mostrarInstalacion();
 }
 
@@ -876,11 +911,11 @@ function actualizarDispersion() {
     porValor.get(clave).push(municipio);
   }
   const puntos = [];
-  const perfilesPresentes = new Map();
+  const perfilesPresentes = new Set();
   for (const coincidencias of porValor.values()) {
     const [primero] = coincidencias;
     const perfil = coincidencias.every((m) => grupo(m) === grupo(primero)) ? grupo(primero) : "mixto";
-    perfilesPresentes.set(perfil, perfil === "mixto" ? "Coinciden varios perfiles" : etiqueta(primero));
+    perfilesPresentes.add(perfil);
     const nombre = coincidencias.length > 1 ? `${coincidencias.length} municipios` : primero.nombre;
     const descripcion = `${nombre}, ${textoMedida(primero.vehiculos_distintivo_0)} vehículos con Distintivo 0 y ${textoMedida(primero.puntos_con_municipio_admitido)} puntos validados`;
     const marca = elementoSvg("circle", {
@@ -894,7 +929,8 @@ function actualizarDispersion() {
     puntos.push(marca);
     dibujo.append(marca);
   }
-  for (const [perfil, texto] of perfilesPresentes) {
+  for (const [perfil, texto] of [...perfilesOrdenados, ["mixto", "Coinciden varios perfiles"]]) {
+    if (!perfilesPresentes.has(perfil)) continue;
     const fila = document.createElement("li");
     fila.append(punto(perfil), document.createTextNode(texto));
     leyenda.append(fila);
@@ -929,7 +965,9 @@ function pintarMapa() {
   }
   tooltip.hidden = true;
   const tituloIndicador = INDICADORES_MAPA[modoMapa.value]?.nombre ?? "Perfiles municipales";
-  obtener("titulo-mapa").textContent = mostrarLimitrofes ? "Municipios limítrofes" : comarca.value || tituloIndicador;
+  const comarcas = valoresElegidos(comarca);
+  const tituloComarcas = comarcas.length > 1 ? `${formato.format(comarcas.length)} comarcas` : comarcas[0];
+  obtener("titulo-mapa").textContent = mostrarLimitrofes ? "Municipios colindantes" : tituloComarcas || tituloIndicador;
   const total = mostrarLimitrofes ? vecinos.size : visibles.length;
   const unidad = total === 1 ? "municipio" : "municipios";
   obtener("recuento").textContent = `${formato.format(total)} ${unidad}`;
@@ -940,29 +978,33 @@ function pintarMapa() {
   actualizarDispersion();
 }
 
-function filtrosTerritorialesCompatibles() {
-  return !comarca.value || !provincia.value || datos.municipios.some((municipio) =>
-    municipio.comarca === comarca.value && municipio.codigo_provincia === provincia.value);
-}
-
 function aplicarComarca() {
-  if (!filtrosTerritorialesCompatibles()) provincia.value = "";
   aplicarFiltros();
   encuadrarTerritorio();
 }
 
+function cargarOpcionesFiltro(filtro, opciones) {
+  const panel = filtro.querySelector("fieldset");
+  for (const [valor, nombre] of opciones) {
+    const etiqueta = document.createElement("label");
+    const opcion = document.createElement("input");
+    opcion.type = "checkbox";
+    opcion.value = valor;
+    etiqueta.append(opcion, document.createTextNode(nombre));
+    panel.append(etiqueta);
+  }
+}
+
 function conectarControles() {
   const provincias = Object.entries(datos.provincias).sort((a, b) => ordenar.compare(a[1], b[1]));
-  for (const [codigo, nombre] of provincias) provincia.add(new Option(nombre, codigo));
   const comarcas = [...new Set(datos.municipios.map((municipio) => municipio.comarca).filter(Boolean))].sort(ordenar.compare);
-  for (const nombre of comarcas) comarca.add(new Option(nombre, nombre));
-  comarca.disabled = !comarcas.length;
+  perfilesOrdenados = ordenarPerfilesPorParque();
+  cargarOpcionesFiltro(comarca, comarcas.map((nombre) => [nombre, nombre]));
+  cargarOpcionesFiltro(provincia, provincias);
+  cargarOpcionesFiltro(perfil, perfilesOrdenados);
   obtener("leyenda").closest("details").open = !pantallaEstrecha.matches;
-  for (const [codigo, nombre] of [...Object.entries(datos.perfiles), [SIN_PERFIL, "Sin perfil"]]) {
-    perfil.add(new Option(nombre, codigo));
-  }
   actualizarColoresMapa();
-  for (const control of [busqueda, provincia, perfil, modoMapa]) control.disabled = false;
+  for (const control of [busqueda, modoMapa]) control.disabled = false;
   modoMapa.addEventListener("change", () => {
     actualizarColoresMapa();
     pintarMapa();
@@ -978,7 +1020,7 @@ function conectarControles() {
   }
   capaInstalaciones.addEventListener("change", () => {
     actualizarInstalaciones();
-    if (seleccion && !comarca.value && !mostrarLimitrofes) encuadrarTerritorio();
+    if (seleccion && !valoresElegidos(comarca).length && !mostrarLimitrofes) encuadrarTerritorio();
   });
   obtener("instalacion-elegida").addEventListener("change", mostrarInstalacion);
   obtener("dispersion").addEventListener("toggle", actualizarDispersion);
@@ -993,37 +1035,46 @@ function conectarControles() {
     }
   });
   formulario.addEventListener("submit", (evento) => evento.preventDefault());
+  formulario.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    const abierto = evento.target.closest(".filtro-multiple[open]");
+    if (!abierto) return;
+    abierto.open = false;
+    abierto.querySelector("summary").focus();
+  });
+  for (const tipo of ["pointerdown", "focusin"]) {
+    document.addEventListener(tipo, ({ target }) => {
+      for (const filtro of filtrosMultiples) if (filtro.open && !filtro.contains(target)) filtro.open = false;
+    });
+  }
   conectarBuscador();
   comarca.addEventListener("change", aplicarComarca);
-  provincia.addEventListener("change", () => {
-    if (!filtrosTerritorialesCompatibles()) {
-      comarca.value = "";
-      aplicarComarca();
-    } else {
-      aplicarFiltros();
-    }
-  });
-  perfil.addEventListener("change", () => aplicarFiltros());
+  provincia.addEventListener("change", aplicarFiltros);
+  perfil.addEventListener("change", aplicarFiltros);
   formulario.addEventListener("reset", (evento) => {
     evento.preventDefault();
-    busqueda.value = comarca.value = provincia.value = perfil.value = "";
+    busqueda.value = "";
+    for (const filtro of filtrosMultiples) marcarFiltro(filtro);
     aplicarComarca();
     busqueda.focus();
     cerrarSugerencias();
   });
   obtener("filtrar-perfil").addEventListener("click", () => {
     if (!seleccion || seleccion.perfil === null) return;
-    busqueda.value = comarca.value = provincia.value = "";
-    perfil.value = seleccion.perfil;
+    busqueda.value = "";
+    marcarFiltro(comarca);
+    marcarFiltro(provincia);
+    marcarFiltro(perfil, seleccion.perfil);
     aplicarComarca();
     busqueda.focus();
     abrirSugerencias();
   });
   obtener("abrir-comarca").addEventListener("click", () => {
-    comarca.value = seleccion.comarca;
-    busqueda.value = perfil.value = "";
+    marcarFiltro(comarca, seleccion.comarca);
+    marcarFiltro(perfil);
+    busqueda.value = "";
     aplicarComarca();
-    comarca.focus();
+    comarca.querySelector("summary").focus();
   });
   obtener("ver-limitrofes").addEventListener("click", () => {
     mostrarLimitrofes = !mostrarLimitrofes;
@@ -1149,7 +1200,8 @@ function conectarTema() {
   });
 }
 
-if (sugerencias && comarca && modoMapa && capaInstalaciones && obtener("tema") && obtener("ir-analisis")) {
+if (sugerencias && filtrosMultiples.every((filtro) => filtro?.matches(".filtro-multiple"))
+    && modoMapa && capaInstalaciones && obtener("tema") && obtener("ir-analisis")) {
   conectarTema();
   conectarNavegacion();
   iniciar();
