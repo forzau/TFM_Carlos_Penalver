@@ -93,10 +93,14 @@ def leer_instalaciones(conexion, municipios):
         SELECT r.instalacion_id, r.nombre_instalacion, r.estado_admision,
                r.codigo_municipio_admitido, r.puntos_registrados, r.conectores_registrados,
                ST_X(r.geometria), ST_Y(r.geometria), m.codigo_municipio,
+               ST_Y(ubicacion), ST_X(ubicacion),
                CAST(r.fecha_adquisicion_observacion AT TIME ZONE 'UTC' AS DATE)
         FROM read_parquet(?) r
         LEFT JOIN read_parquet(?) m
           ON r.geometria && m.geometria AND ST_Intersects(r.geometria, m.geometria)
+        CROSS JOIN LATERAL (
+            SELECT ST_Transform(r.geometria, 'EPSG:25830', 'EPSG:4326', always_xy := true) AS ubicacion
+        )
         WHERE r.version_gold = ? AND r.presente_copia_principal AND r.estado_geometria = 'admitida'
         ORDER BY r.instalacion_id
         """,
@@ -105,7 +109,8 @@ def leer_instalaciones(conexion, municipios):
     ubicaciones = {}
     admitidos = {}
     fechas = set()
-    for identificador, nombre, estado, admitido, puntos, conectores, x, y, recinto, fecha in filas:
+    for (identificador, nombre, estado, admitido, puntos, conectores, x, y, recinto,
+         latitud, longitud, fecha) in filas:
         pendiente = estado == "pendiente"
         if (identificador in ubicaciones or not recinto or fecha is None
                 or estado not in {"pendiente", "admitida_version_principal"}
@@ -114,6 +119,7 @@ def leer_instalaciones(conexion, municipios):
         ubicaciones[identificador] = {
             "nombre": (nombre or "").strip() or "Instalación sin nombre en el inventario",
             "posicion": coordenada_svg(x, y), "recinto": recinto, "pendiente": pendiente,
+            "coordenadas": [round(latitud, 6), round(longitud, 6)],
             "puntos": puntos, "conectores": conectores,
         }
         if not pendiente:

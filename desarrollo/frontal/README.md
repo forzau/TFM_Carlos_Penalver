@@ -55,6 +55,8 @@ Activa «Mostrar instalaciones» y elige una comarca o un municipio. El mapa
 sitúa las instalaciones registradas por coordenada. Cada ubicación pendiente
 se distingue en la leyenda y conserva su aviso en el detalle. El desplegable
 permite consultar cada instalación cuando varias comparten ubicación.
+Al seleccionar una instalación verás su latitud y longitud en grados decimales
+(WGS 84) y podrás abrir esas coordenadas en Google Maps en otra pestaña.
 
 Abre «Dispersión municipal», debajo del mapa, para ver los vehículos con
 Distintivo 0 frente a los puntos validados del ámbito mostrado. Los ejes

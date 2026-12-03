@@ -305,6 +305,7 @@ a { color: var(--acento); text-underline-offset: 3px; }
 .instalaciones-detalle select { min-height: 36px; width: 100%; }
 .instalaciones-detalle #instalacion-estado { color: var(--tinta); font-weight: 700; }
 .instalaciones-detalle #instalacion-estado.estado-recarga { color: var(--aviso-tinta); }
+#instalacion-maps { display: inline-flex; align-items: center; margin-top: 6px; text-decoration: none; }
 .resumen-cifras { padding: 13px 15px 11px; }
 .resumen-cifras h3 { font-size: 19px; line-height: 1.25; }
 .resumen-cifras dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 11px 0; }

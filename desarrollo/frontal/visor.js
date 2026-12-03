@@ -792,6 +792,12 @@ function mostrarInstalacion() {
     ? "Asignación municipal pendiente" : "Municipio validado";
   obtener("instalacion-estado").classList.toggle("estado-recarga", instalacion.pendiente);
   obtener("instalacion-cifras").textContent = `Puntos registrados: ${textoMedida(instalacion.puntos)} · Conectores: ${textoMedida(instalacion.conectores)}`;
+  obtener("instalacion-ubicacion").hidden = !instalacion.coordenadas;
+  if (instalacion.coordenadas) {
+    const [latitud, longitud] = instalacion.coordenadas;
+    obtener("instalacion-coordenadas").textContent = `Latitud: ${latitud} · Longitud: ${longitud}`;
+    obtener("instalacion-maps").href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitud},${longitud}`)}`;
+  }
   const coincidentes = [...elegir.options].filter((opcion) => opcion.value !== ""
     && datos.instalaciones[Number(opcion.value)].posicion.join(",") === instalacion.posicion.join(","));
   const aviso = obtener("instalacion-coincidencias");
@@ -1075,7 +1081,7 @@ function mostrarErrorDeCarga(estado, detalle) {
 
 async function iniciar() {
   try {
-    const respuesta = await fetch("datos/municipios.json?v=5");
+    const respuesta = await fetch("datos/municipios.json?v=6");
     if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
     datos = await respuesta.json();
     for (const municipio of datos.municipios) {
