@@ -77,13 +77,14 @@ jobs:
       - name: Verificar el servicio y el estado de salud
         run: |
           docker run --detach --name atlas-ci --publish 127.0.0.1:8000:8000 atlas-de-recarga:ci
-          curl --retry 8 --retry-connrefused --retry-delay 2 --fail --silent --show-error --output /dev/null http://127.0.0.1:8000/
           for intento in {1..15}; do
             if [ "$(docker inspect --format '{{.State.Health.Status}}' atlas-ci)" = healthy ]; then
+              curl --fail --silent --show-error --max-time 5 --output /dev/null http://127.0.0.1:8000/
               exit 0
             fi
             sleep 2
           done
+          docker inspect --format '{{json .State}}' atlas-ci
           exit 1
       - name: Recoger logs y retirar el contenedor
         if: always()
