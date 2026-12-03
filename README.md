@@ -4,7 +4,7 @@
 
 Atlas de Recarga ayuda a los equipos que planifican la infraestructura de recarga a elegir qué municipios estudiar con más detalle. El mapa reúne la oferta pública registrada y el parque de vehículos con Distintivo 0, con avisos sobre las instalaciones cuya asignación municipal sigue pendiente.
 
-La **versión 1.0** cubre **542 municipios y 33 comarcas**. Incluye seis perfiles municipales y una capa con **1.517 instalaciones georreferenciadas** del inventario. Es el producto del Trabajo de Fin de Máster de Carlos Peñalver.
+La **versión 1.1** incorpora inferencia por lotes, un registro de modelos y comprobaciones automatizadas en GitHub Actions, incluida la ejecución con Docker. El visor cubre **542 municipios y 33 comarcas**. Incluye seis perfiles municipales y una capa con **1.517 instalaciones georreferenciadas** del inventario. Es el producto del Trabajo de Fin de Máster de Carlos Peñalver.
 
 ![Mapa de perfiles municipales de Atlas de Recarga con la ficha de Albatera abierta](docs/entregas/imagenes/atlas-de-recarga-v1.jpg)
 
@@ -51,6 +51,7 @@ El modelado comparó una segmentación de referencia, k-means y mezclas gaussian
 2. [Fuentes y preparación de datos](docs/entregas/02_datos_y_preparacion.md).
 3. [Segmentación y evaluación](docs/entregas/03_machine_learning.md).
 4. [Diseño del frontal y experiencia de usuario](docs/entregas/04_diseno_frontal_ux.md).
+5. [MLOps e inferencia por lotes](docs/entregas/05_mlops.md).
 
 ## Reproducir la preparación y el modelado
 
@@ -89,8 +90,8 @@ El comando carga el modelo `champion` del registro y devuelve el perfil numéric
 ## Ejecutar con Docker
 
 ```console
-docker build --tag atlas-de-recarga:1.0 .
-docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.0
+docker build --tag atlas-de-recarga:1.1 .
+docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.1
 ```
 
 El contenedor sirve el [visor local](http://127.0.0.1:8000/). La guía de
