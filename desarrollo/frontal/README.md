@@ -11,7 +11,9 @@ Con Python 3 disponible, ejecuta este comando desde la raíz del repositorio:
 python -m http.server 8000 --bind 127.0.0.1 --directory desarrollo/frontal
 ```
 
-Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El JSON incluido en
+En la [portada local](http://127.0.0.1:8000/) encontrarás «Abrir el visor» y
+el enlace a [Datos y metodología](http://127.0.0.1:8000/metodologia.html).
+El [visor](http://127.0.0.1:8000/visor.html) se puede abrir directamente. El JSON incluido en
 `desarrollo/frontal/datos/municipios.json` contiene los recintos, indicadores,
 perfiles, comarcas, municipios colindantes e instalaciones representadas. La ejecución
 utiliza la biblioteca estándar de Python y los archivos incluidos. Para detener el servidor,
@@ -22,8 +24,8 @@ del servidor y pulsa Ctrl+F5 una vez para renovar los archivos en caché.
 
 ## Prueba rápida
 
-La cabecera permite volver al buscador y al mapa con «Explorar», abrir la
-dispersión con «Análisis» y consultar las fuentes en «Datos y metodología».
+En el visor, la cabecera permite volver al buscador y al mapa con «Explorar»,
+abrir la dispersión con «Análisis» y acceder a la página «Datos y metodología».
 El acceso «Para revisar» muestra el número de municipios guardados.
 
 | Buscar | Ficha esperada |
@@ -113,6 +115,9 @@ README principal. Desde la raíz, con el entorno activado, ejecuta:
 ```powershell
 python desarrollo/frontal/exportar.py
 ```
+
+Si cambia la copia de recarga, actualiza en `metodologia.html` la fecha de
+captura indicada por `versiones.captura_recarga` en el JSON exportado.
 
 ## Procedencia de la copia incluida
 

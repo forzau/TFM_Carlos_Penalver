@@ -79,7 +79,9 @@ jobs:
           docker run --detach --name atlas-ci --publish 127.0.0.1:8000:8000 atlas-de-recarga:ci
           for intento in {1..15}; do
             if [ "$(docker inspect --format '{{.State.Health.Status}}' atlas-ci)" = healthy ]; then
-              curl --fail --silent --show-error --max-time 5 --output /dev/null http://127.0.0.1:8000/
+              for ruta in / /visor.html /metodologia.html; do
+                curl --fail --silent --show-error --max-time 5 --output /dev/null "http://127.0.0.1:8000$ruta" || exit 1
+              done
               exit 0
             fi
             sleep 2

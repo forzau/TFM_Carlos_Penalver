@@ -130,7 +130,7 @@ docker run --detach --name atlas-recarga --publish 127.0.0.1:8000:8000 atlas-de-
 docker inspect --format '{{.State.Health.Status}}' atlas-recarga
 ```
 
-Abre el [visor local](http://127.0.0.1:8000/). El estado
+Abre el [visor local](http://127.0.0.1:8000/visor.html). El estado
 `healthy` confirma que el servidor responde para el JSON municipal. Usa
 `docker stop atlas-recarga` y `docker rm atlas-recarga` al terminar.
 

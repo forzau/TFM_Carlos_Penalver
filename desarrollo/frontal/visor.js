@@ -1014,9 +1014,6 @@ function conectarControles() {
     const captura = new Date(`${datos.versiones.captura_recarga}T00:00:00Z`);
     const fecha = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" }).format(captura);
     obtener("instalaciones-captura").textContent = `Inventario del ${fecha}.`;
-    const fechaInventario = obtener("fecha-inventario");
-    fechaInventario.textContent = fecha;
-    fechaInventario.dateTime = datos.versiones.captura_recarga;
   }
   capaInstalaciones.addEventListener("change", () => {
     actualizarInstalaciones();
@@ -1156,7 +1153,7 @@ async function iniciar() {
 }
 
 function conectarNavegacion() {
-  const enlaces = [...document.querySelectorAll(".navegacion-principal a, #ir-revision")];
+  const enlaces = [...document.querySelectorAll('.navegacion-principal a[href^="#"], #ir-revision')];
   const dispersion = obtener("dispersion");
 
   function marcarSeccion() {
@@ -1174,35 +1171,8 @@ function conectarNavegacion() {
   marcarSeccion();
 }
 
-function conectarTema() {
-  const control = obtener("tema");
-  const clave = "recarga-cv:tema";
-
-  function mostrarTema(tema) {
-    document.documentElement.dataset.tema = tema;
-    control.setAttribute("aria-pressed", String(tema === "oscuro"));
-  }
-
-  try {
-    mostrarTema(localStorage.getItem(clave) === "oscuro" ? "oscuro" : "claro");
-  } catch {
-    mostrarTema("claro");
-  }
-
-  control.addEventListener("click", () => {
-    const tema = document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro";
-    mostrarTema(tema);
-    try {
-      localStorage.setItem(clave, tema);
-    } catch {
-      // La elección sigue activa durante la visita si no hay almacenamiento.
-    }
-  });
-}
-
 if (sugerencias && filtrosMultiples.every((filtro) => filtro?.matches(".filtro-multiple"))
     && modoMapa && capaInstalaciones && obtener("tema") && obtener("ir-analisis")) {
-  conectarTema();
   conectarNavegacion();
   iniciar();
 } else {

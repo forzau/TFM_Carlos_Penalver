@@ -18,7 +18,7 @@ cd TFM_Carlos_Penalver
 python -m http.server 8000 --bind 127.0.0.1 --directory desarrollo/frontal
 ```
 
-Abre el [visor local](http://127.0.0.1:8000/). La web usa HTML, CSS y JavaScript y carga los datos que vienen en el repositorio. [Instrucciones y recorridos de prueba](desarrollo/frontal/README.md).
+Entra en la [portada local](http://127.0.0.1:8000/) y pulsa «Abrir el visor». También puedes ir directamente al [visor](http://127.0.0.1:8000/visor.html) o a [Datos y metodología](http://127.0.0.1:8000/metodologia.html). La web usa HTML, CSS y JavaScript y carga los datos que vienen en el repositorio. [Instrucciones y recorridos de prueba](desarrollo/frontal/README.md).
 
 ## Qué puedes hacer
 
@@ -94,6 +94,6 @@ docker build --tag atlas-de-recarga:1.1 .
 docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.1
 ```
 
-El contenedor sirve el [visor local](http://127.0.0.1:8000/). La guía de
+El contenedor sirve la [portada local](http://127.0.0.1:8000/). La guía de
 [MLOps](docs/entregas/05_mlops.md#arquitectura-y-control-de-calidad) incluye
 el comando de salud y las comprobaciones automatizadas.

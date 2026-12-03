@@ -5,7 +5,8 @@ WORKDIR /app
 
 COPY src/__init__.py src/__init__.py
 COPY src/mlops/ src/mlops/
-COPY desarrollo/frontal/index.html desarrollo/frontal/estilos.css desarrollo/frontal/visor.js /srv/atlas/
+COPY desarrollo/frontal/index.html desarrollo/frontal/visor.html desarrollo/frontal/metodologia.html /srv/atlas/
+COPY desarrollo/frontal/estilos.css desarrollo/frontal/tema.js desarrollo/frontal/visor.js /srv/atlas/
 COPY desarrollo/frontal/assets/logo-atlas-de-recarga.png /srv/atlas/assets/
 COPY desarrollo/frontal/datos/municipios.json /srv/atlas/datos/
 

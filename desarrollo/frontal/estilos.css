@@ -117,6 +117,7 @@ h1, h2, h3, p { margin: 0; }
 .tema:hover, .tema[aria-pressed="true"], .acceso-revision:hover, .acceso-revision[aria-current] { background: #ffffff24; }
 .tema svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .acceso-revision span { min-width: 19px; padding: 0 4px; border-radius: 6px; background: #c6e4dd; color: #203a3c; text-align: center; font-size: 11px; font-weight: 700; }
+.cabecera-simple .cabecera-interior { min-height: 68px; grid-template-columns: minmax(0, 1fr) auto; }
 main {
   display: flex;
   flex-direction: column;
@@ -124,6 +125,53 @@ main {
   margin: auto;
   padding: 30px 30px 16px;
 }
+.portada {
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 86% 30%, #255154, transparent 62%), linear-gradient(155deg, #10282b, #183b3d);
+  color: #f3f8f3;
+}
+.portada .cabecera { position: static; background: transparent; }
+.portada .cabecera-interior, .portada .portada-contenido {
+  max-width: 1180px;
+  padding-inline: clamp(20px, 5vw, 72px);
+}
+.portada .portada-contenido {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: calc(100svh - 69px);
+  padding-block: clamp(36px, 8vh, 90px);
+}
+.portada h1 {
+  max-width: 20ch;
+  font-size: clamp(2.4rem, 6vw, 5rem);
+  line-height: 1.03;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+}
+.portada p {
+  max-width: 58ch;
+  margin-top: clamp(16px, 3vh, 24px);
+  color: #d3e6e2;
+  font-size: clamp(1.13rem, 2vw, 1.4rem);
+  text-wrap: balance;
+}
+.portada-accion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  margin-top: clamp(24px, 4vh, 34px);
+  padding: 10px 24px;
+  border-radius: 9px;
+  background: #b7e5d8;
+  color: #122e31;
+  font-size: 1.13rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.portada-accion:hover { background: #d0f0e7; }
+.portada-metodologia { display: inline-flex; align-items: center; min-height: 44px; margin-top: 5px; color: #c7dfdc; }
+.portada a:focus-visible { outline-color: #b7e5d8; }
 .titulo h1 { max-width: 32ch; color: var(--tinta); font-size: clamp(30px, 4vw, 46px); letter-spacing: -.047em; line-height: 1.08; text-wrap: balance; }
 .titulo p { color: var(--suave); margin-top: 8px; font-size: 16px; }
 .filtros {
@@ -353,12 +401,13 @@ a { color: var(--acento); text-underline-offset: 3px; }
 .revision .tabla-scroll { border-radius: 0 0 15px 15px; }
 .revision table { min-width: 620px; font-size: 14px; }
 .revision td, .revision th { padding: 9px 13px; }
-.metodologia { margin-top: 16px; }
-.metodologia-contenido { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 16px; }
-.metodologia h3 { margin-bottom: 5px; font-size: 14px; }
-.metodologia p, .metodologia li { color: var(--suave); font-size: 13px; }
-.metodologia-fuentes { border-top: 1px solid var(--linea); padding: 12px 16px; }
-.metodologia-fuentes ul { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; padding: 0; list-style: none; }
+.metodologia-visor { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
+.cabecera .metodologia-visor:hover { text-decoration: underline; }
+main.metodologia { max-width: 800px; padding-block: clamp(30px, 7vh, 72px); }
+.metodologia section { margin-top: 23px; padding-top: 17px; border-top: 1px solid var(--linea); }
+.metodologia h2 { font-size: 1.35rem; line-height: 1.3; }
+.metodologia p, .metodologia li { color: var(--suave); font-size: 16px; line-height: 1.6; }
+.metodologia ul { display: grid; gap: 4px; margin: 8px 0 12px; padding-left: 20px; }
 .dispersion { margin-top: 16px; }
 .dispersion summary { padding: 12px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
 .dispersion-contenido { padding: 0 16px 14px; }
@@ -433,6 +482,8 @@ a { color: var(--acento); text-underline-offset: 3px; }
   .acceso-revision { font-size: 12px; padding-inline: 6px; }
   .tema { width: 34px; }
   main { padding: 20px 12px 14px; }
+  .portada .portada-contenido { align-content: start; padding-block: clamp(48px, 12vh, 100px) 32px; }
+  main.metodologia { padding-inline: 20px; }
   .titulo p { font-size: 14px; }
   .filtros { gap: 8px; padding: 10px; margin: 15px 0 10px; }
   .campo select { width: 100%; }
@@ -444,5 +495,4 @@ a { color: var(--acento); text-underline-offset: 3px; }
   .mapa-controles { top: 10px; right: 10px; }
   .leyenda { bottom: 9px; left: 9px; }
   .leyenda li { font-size: 11px; }
-  .metodologia-contenido { grid-template-columns: 1fr; gap: 12px; }
 }
