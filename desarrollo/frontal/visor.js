@@ -325,6 +325,7 @@ function seleccionar(municipio) {
   const aviso = avisoMunicipal(municipio);
   obtener("ficha-aviso").textContent = aviso;
   obtener("ficha-aviso").hidden = !aviso;
+  actualizarFichaEntorno(municipio);
   obtener("filtrar-perfil").hidden = municipio.perfil === null;
   actualizarAccionComparar();
   actualizarAccionRevision();
@@ -334,8 +335,32 @@ function seleccionar(municipio) {
   if (capaInstalaciones.checked && !valoresElegidos(comarca).length) encuadrarTerritorio();
 }
 
-function municipiosLimitrofes() {
-  return (seleccion?.limitrofes ?? []).map((codigo) => municipiosPorCodigo.get(codigo));
+function municipiosLimitrofes(municipio = seleccion) {
+  return (municipio?.limitrofes ?? []).map((codigo) => municipiosPorCodigo.get(codigo));
+}
+
+function sumarMedida(municipios, campo) {
+  let total = 0;
+  for (const municipio of municipios) {
+    const valor = municipio[campo];
+    if (valor == null) return null;
+    total += valor;
+  }
+  return total;
+}
+
+function actualizarFichaEntorno(municipio) {
+  const colindantes = municipiosLimitrofes(municipio);
+  mostrarMedida("entorno-vehiculos-municipio", municipio.vehiculos_distintivo_0);
+  mostrarMedida("entorno-puntos-municipio", municipio.puntos_con_municipio_admitido);
+  mostrarMedida("entorno-vehiculos-colindantes", sumarMedida(colindantes, INDICADORES_MAPA.vehiculos.campo));
+  mostrarMedida("entorno-puntos-colindantes", sumarMedida(colindantes, INDICADORES_MAPA.puntos.campo));
+  obtener("entorno-colindantes").textContent = `Colindantes (${formato.format(colindantes.length)})`;
+  const totalAvisos = colindantes.filter(avisoRecargaBreve).length;
+  const aviso = obtener("entorno-avisos");
+  aviso.hidden = !totalAvisos;
+  aviso.textContent = totalAvisos === 1 ? "Hay avisos de recarga en un municipio colindante."
+    : `Hay avisos de recarga en ${formato.format(totalAvisos)} municipios colindantes.`;
 }
 
 function abrirMunicipioDesdeLista(municipio) {
@@ -348,15 +373,18 @@ function abrirMunicipioDesdeLista(municipio) {
   aplicarFiltros();
 }
 
-function botonMunicipio(municipio) {
+function enfocarFichaMunicipal(municipio, abrirEntorno) {
+  abrirMunicipioDesdeLista(municipio);
+  if (abrirEntorno) obtener("ficha-entorno").open = true;
+  obtener(abrirEntorno ? "ficha-entorno-titulo" : "ficha-titulo").focus();
+}
+
+function botonMunicipio(municipio, abrirEntorno = false) {
   const abrir = document.createElement("button");
   abrir.type = "button";
   abrir.className = "enlace-boton";
   abrir.textContent = municipio.nombre;
-  abrir.addEventListener("click", () => {
-    abrirMunicipioDesdeLista(municipio);
-    obtener("ficha-titulo").focus();
-  });
+  abrir.addEventListener("click", () => enfocarFichaMunicipal(municipio, abrirEntorno));
   return abrir;
 }
 
@@ -847,20 +875,20 @@ function elementoSvg(tipo, atributos, texto = "") {
   return elemento;
 }
 
-function abrirPuntoDispersion(municipios) {
-  if (municipios.length === 1) {
-    abrirMunicipioDesdeLista(municipios[0]);
-    obtener("ficha-titulo").focus();
+function abrirPuntoDispersion(coincidencias, incluirEntorno) {
+  const [{ municipio, vehiculos, puntos }] = coincidencias;
+  if (coincidencias.length === 1) {
+    enfocarFichaMunicipal(municipio, incluirEntorno);
     return;
   }
-  const primero = municipios[0];
   const titulo = obtener("dispersion-coincidencias-titulo");
-  titulo.textContent = `${municipios.length} municipios con ${textoMedida(primero.vehiculos_distintivo_0)} vehículos y ${textoMedida(primero.puntos_con_municipio_admitido)} puntos`;
+  const ambito = incluirEntorno ? " en su entorno" : "";
+  titulo.textContent = `${coincidencias.length} municipios con ${textoMedida(vehiculos)} vehículos y ${textoMedida(puntos)} puntos${ambito}`;
   const listaMunicipios = obtener("dispersion-municipios");
   listaMunicipios.replaceChildren();
-  for (const municipio of municipios) {
+  for (const { municipio } of coincidencias) {
     const fila = document.createElement("li");
-    fila.append(botonMunicipio(municipio));
+    fila.append(botonMunicipio(municipio, incluirEntorno));
     listaMunicipios.append(fila);
   }
   obtener("dispersion-coincidencias").hidden = false;
@@ -871,11 +899,23 @@ function actualizarDispersion() {
   if (!datos || !obtener("dispersion").open) return;
   const dibujo = obtener("dispersion-grafico");
   const leyenda = obtener("dispersion-leyenda");
-  const municipios = municipiosEnMapa();
-  const conDatos = municipios.filter((m) => m.vehiculos_distintivo_0 != null && m.puntos_con_municipio_admitido != null);
-  const omitidos = municipios.length - conDatos.length;
+  const incluirEntorno = obtener("dispersion-ambito").value === "entorno";
+  obtener("dispersion-entorno-nota").hidden = !incluirEntorno;
+  const referencias = new Set(municipiosEnMapa());
+  const recuentos = datos.municipios.map((municipio) => {
+    const ambito = incluirEntorno ? [municipio, ...municipiosLimitrofes(municipio)] : [municipio];
+    return {
+      municipio,
+      vehiculos: sumarMedida(ambito, INDICADORES_MAPA.vehiculos.campo),
+      puntos: sumarMedida(ambito, INDICADORES_MAPA.puntos.campo),
+    };
+  });
+  const conDatos = recuentos.filter(({ municipio, vehiculos, puntos }) => referencias.has(municipio)
+    && vehiculos != null && puntos != null);
+  const omitidos = referencias.size - conDatos.length;
+  const unidad = conDatos.length === 1 ? "municipio" : "municipios";
   obtener("dispersion-recuento").textContent = conDatos.length
-    ? `${formato.format(conDatos.length)} ${conDatos.length === 1 ? "municipio" : "municipios"} con ambos recuentos.${omitidos ? ` Sin ambos datos: ${formato.format(omitidos)}.` : ""}`
+    ? `${formato.format(conDatos.length)} ${unidad} con ambos recuentos.${omitidos ? ` Sin ambos datos: ${formato.format(omitidos)}.` : ""}`
     : "Sin municipios con ambos recuentos para la selección actual.";
   obtener("dispersion-coincidencias").hidden = true;
   dibujo.replaceChildren();
@@ -883,17 +923,17 @@ function actualizarDispersion() {
   if (!conDatos.length) return;
 
   const izquierda = 79, derecha = 727, arriba = 22, abajo = 295;
-  const maxVehiculos = Math.max(10000, ...datos.municipios.map((m) => m.vehiculos_distintivo_0 ?? 0));
-  const maxPuntos = Math.max(500, ...datos.municipios.map((m) => m.puntos_con_municipio_admitido ?? 0));
+  const maxVehiculos = Math.max(10000, ...recuentos.map(({ vehiculos }) => vehiculos ?? 0));
+  const maxPuntos = Math.max(500, ...recuentos.map(({ puntos }) => puntos ?? 0));
   const x = (n) => izquierda + (derecha - izquierda) * Math.log1p(n) / Math.log1p(maxVehiculos);
   const y = (n) => abajo - (abajo - arriba) * Math.log1p(n) / Math.log1p(maxPuntos);
   const ejes = elementoSvg("g", { class: "dispersion-ejes", "aria-hidden": "true" });
-  for (const valor of [0, 1, 5, 20, 100, 500, 2000, 10000]) {
+  for (const valor of [0, 1, 5, 20, 100, 500, 2000, 10000, 20000, 50000].filter((n) => n <= maxVehiculos)) {
     const cx = x(valor);
     ejes.append(elementoSvg("line", { x1: cx, x2: cx, y1: arriba, y2: abajo }),
       elementoSvg("text", { x: cx, y: abajo + 22, "text-anchor": "middle" }, formato.format(valor)));
   }
-  for (const valor of [0, 1, 5, 20, 100, 500]) {
+  for (const valor of [0, 1, 5, 20, 100, 500, 1000, 2500].filter((n) => n <= maxPuntos)) {
     const cy = y(valor);
     ejes.append(elementoSvg("line", { y1: cy, y2: cy, x1: izquierda, x2: derecha }),
       elementoSvg("text", { x: izquierda - 9, y: cy + 4, "text-anchor": "end" }, formato.format(valor)));
@@ -903,30 +943,30 @@ function actualizarDispersion() {
   dibujo.append(ejes);
 
   const porValor = new Map();
-  conDatos.sort((a, b) => a.vehiculos_distintivo_0 - b.vehiculos_distintivo_0
-    || a.puntos_con_municipio_admitido - b.puntos_con_municipio_admitido);
-  for (const municipio of conDatos) {
-    const clave = `${municipio.vehiculos_distintivo_0},${municipio.puntos_con_municipio_admitido}`;
+  conDatos.sort((a, b) => a.vehiculos - b.vehiculos || a.puntos - b.puntos);
+  for (const recuento of conDatos) {
+    const clave = `${recuento.vehiculos},${recuento.puntos}`;
     if (!porValor.has(clave)) porValor.set(clave, []);
-    porValor.get(clave).push(municipio);
+    porValor.get(clave).push(recuento);
   }
-  const puntos = [];
+  const marcas = [];
   const perfilesPresentes = new Set();
   for (const coincidencias of porValor.values()) {
-    const [primero] = coincidencias;
-    const perfil = coincidencias.every((m) => grupo(m) === grupo(primero)) ? grupo(primero) : "mixto";
+    const [{ municipio, vehiculos, puntos }] = coincidencias;
+    const perfil = coincidencias.every((r) => grupo(r.municipio) === grupo(municipio)) ? grupo(municipio) : "mixto";
     perfilesPresentes.add(perfil);
-    const nombre = coincidencias.length > 1 ? `${coincidencias.length} municipios` : primero.nombre;
-    const descripcion = `${nombre}, ${textoMedida(primero.vehiculos_distintivo_0)} vehículos con Distintivo 0 y ${textoMedida(primero.puntos_con_municipio_admitido)} puntos validados`;
+    const nombre = coincidencias.length > 1 ? `${coincidencias.length} municipios` : municipio.nombre;
+    const ambito = incluirEntorno ? " en su entorno" : "";
+    const descripcion = `${nombre}, ${textoMedida(vehiculos)} vehículos con Distintivo 0 y ${textoMedida(puntos)} puntos validados${ambito}`;
     const marca = elementoSvg("circle", {
-      cx: x(primero.vehiculos_distintivo_0), cy: y(primero.puntos_con_municipio_admitido),
+      cx: x(vehiculos), cy: y(puntos),
       r: coincidencias.length > 1 ? 5 : 4, class: "dispersion-punto", role: "button",
-      tabindex: puntos.length ? -1 : 0, "data-perfil": perfil, "aria-label": descripcion,
+      tabindex: marcas.length ? -1 : 0, "data-perfil": perfil, "aria-label": descripcion,
     });
-    marca.classList.toggle("seleccionado", coincidencias.includes(seleccion));
+    marca.classList.toggle("seleccionado", coincidencias.some((r) => r.municipio === seleccion));
     marca.append(elementoSvg("title", {}, descripcion));
-    marca.addEventListener("click", () => abrirPuntoDispersion(coincidencias));
-    puntos.push(marca);
+    marca.addEventListener("click", () => abrirPuntoDispersion(coincidencias, incluirEntorno));
+    marcas.push(marca);
     dibujo.append(marca);
   }
   for (const [perfil, texto] of [...perfilesOrdenados, ["mixto", "Coinciden varios perfiles"]]) {
@@ -936,7 +976,7 @@ function actualizarDispersion() {
     leyenda.append(fila);
   }
   dibujo.onkeydown = (evento) => {
-    const indice = puntos.indexOf(evento.target);
+    const indice = marcas.indexOf(evento.target);
     if (indice < 0) return;
     if (evento.key === "Enter" || evento.key === " ") {
       evento.preventDefault();
@@ -946,12 +986,12 @@ function actualizarDispersion() {
     const avance = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
     if (!avance && evento.key !== "Home" && evento.key !== "End") return;
     evento.preventDefault();
-    let siguiente = Math.max(0, Math.min(indice + avance, puntos.length - 1));
+    let siguiente = Math.max(0, Math.min(indice + avance, marcas.length - 1));
     if (evento.key === "Home") siguiente = 0;
-    if (evento.key === "End") siguiente = puntos.length - 1;
+    if (evento.key === "End") siguiente = marcas.length - 1;
     evento.target.setAttribute("tabindex", "-1");
-    puntos[siguiente].setAttribute("tabindex", "0");
-    puntos[siguiente].focus();
+    marcas[siguiente].setAttribute("tabindex", "0");
+    marcas[siguiente].focus();
   };
 }
 
@@ -1020,6 +1060,7 @@ function conectarControles() {
     if (seleccion && !valoresElegidos(comarca).length && !mostrarLimitrofes) encuadrarTerritorio();
   });
   obtener("instalacion-elegida").addEventListener("change", mostrarInstalacion);
+  obtener("dispersion-ambito").addEventListener("change", actualizarDispersion);
   obtener("dispersion").addEventListener("toggle", actualizarDispersion);
   obtener("orden-comarca").addEventListener("change", ordenarMunicipiosComarca);
   obtener("guardar-revision").addEventListener("click", () => alternarRevision(seleccion));
@@ -1153,15 +1194,14 @@ async function iniciar() {
 }
 
 function conectarNavegacion() {
-  const enlaces = [...document.querySelectorAll('.navegacion-principal a[href^="#"], #ir-revision')];
+  const enlaces = document.querySelectorAll(".acciones-visor a");
   const dispersion = obtener("dispersion");
 
   function marcarSeccion() {
     const destino = window.location.hash;
     if (destino === "#dispersion") dispersion.open = true;
-    const activo = enlaces.find((enlace) => enlace.hash === destino) ?? enlaces[0];
     for (const enlace of enlaces) {
-      if (enlace === activo) enlace.setAttribute("aria-current", "location");
+      if (enlace.hash === destino) enlace.setAttribute("aria-current", "location");
       else enlace.removeAttribute("aria-current");
     }
   }

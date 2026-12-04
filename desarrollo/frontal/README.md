@@ -24,9 +24,10 @@ del servidor y pulsa Ctrl+F5 una vez para renovar los archivos en caché.
 
 ## Prueba rápida
 
-En el visor, la cabecera permite volver al buscador y al mapa con «Explorar»,
-abrir la dispersión con «Análisis» y acceder a la página «Datos y metodología».
-El acceso «Para revisar» muestra el número de municipios guardados.
+El visor y la página de metodología comparten «Inicio», «Visor» y «Datos y
+Metodología» en la barra superior. En el visor, «Visor» vuelve a los filtros
+del mapa. Junto al título, «Análisis» abre el gráfico de dispersión y «Para
+revisar» muestra la lista y el número de municipios guardados.
 
 | Buscar | Ficha esperada |
 | --- | --- |
@@ -63,10 +64,17 @@ Al seleccionar una instalación verás su latitud y longitud en grados decimales
 (WGS 84) y podrás abrir esas coordenadas en Google Maps en otra pestaña.
 
 Abre «Dispersión municipal», debajo del mapa, para ver los vehículos con
-Distintivo 0 frente a los puntos validados del ámbito mostrado. Los ejes
-aplican `log(1 + valor)` y las marcas muestran los recuentos originales.
-Pulsa un punto para abrir la ficha. Cuando coinciden varios municipios,
-puedes elegirlos desde la lista que se abre en el gráfico.
+Distintivo 0 frente a los puntos validados. En «Ámbito», elige «Municipio y
+colindantes» para sumar las cifras de cada municipio y sus colindantes de la
+Comunitat Valenciana. Los filtros eligen los municipios de referencia y el
+color representa su perfil municipal. La parte inferior derecha del gráfico
+ayuda a localizar ámbitos con más vehículos y menos puntos.
+
+Los ejes aplican `log(1 + valor)` y las marcas muestran los recuentos en sus
+unidades originales. Al pulsar una marca en ese ámbito se abre el desglose
+de la ficha. Si varios municipios tienen las mismas cifras, elige uno de la lista. Por
+ejemplo, Vallanca registra 0 vehículos y 0 puntos en el municipio, mientras
+que sus cuatro colindantes reúnen 223 vehículos y 2 puntos validados.
 
 Puedes marcar varias comarcas, provincias y perfiles. Cada desplegable admite
 cualquiera de las opciones marcadas y el mapa aplica todos los filtros activos.

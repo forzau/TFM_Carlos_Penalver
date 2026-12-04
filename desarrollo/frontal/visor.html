@@ -5,38 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visor municipal · Atlas de Recarga</title>
   <meta name="description" content="Explora la oferta de recarga pública y la demanda potencial por municipio en la Comunitat Valenciana.">
-  <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png">
-  <link rel="stylesheet" href="estilos.css?v=10">
+  <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png?v=2">
+  <link rel="stylesheet" href="estilos.css?v=15">
   <script src="tema.js" defer></script>
-  <script src="visor.js?v=9" defer></script>
+  <script src="visor.js?v=11" defer></script>
 </head>
-<body>
+<body class="pagina-interior">
   <header class="cabecera">
     <div class="cabecera-interior">
-      <a class="marca" href="./" aria-label="Atlas de Recarga, portada">
-        <img class="marca-icono" src="assets/logo-atlas-de-recarga.png" width="40" height="40" alt="">
+      <div class="marca">
+        <img class="marca-icono" src="assets/logo-atlas-de-recarga.png?v=2" width="40" height="40" alt="">
         <span class="marca-texto"><strong>Atlas de Recarga</strong><small>Comunitat Valenciana</small></span>
-      </a>
-      <nav class="navegacion-principal" aria-label="Navegación principal">
-        <a href="#filtros" aria-current="location">Explorar</a>
-        <a id="ir-analisis" href="#dispersion">Análisis</a>
-        <a href="metodologia.html">Datos y metodología</a>
-      </nav>
-      <div class="cabecera-opciones">
-        <a id="ir-revision" class="acceso-revision" href="#revision" aria-label="Para revisar, 0 municipios guardados">
-          Para revisar <span id="revision-recuento" aria-hidden="true">0</span>
-        </a>
-        <button id="tema" class="tema" type="button" aria-label="Modo oscuro" aria-pressed="false" title="Modo oscuro">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.3A7.4 7.4 0 0 1 7.7 3 7.4 7.4 0 1 0 17 12.3Z"/></svg>
-          <span>Modo oscuro</span>
-        </button>
       </div>
+      <nav class="navegacion-principal" aria-label="Navegación principal">
+        <a href="./">Inicio</a>
+        <a href="#filtros" aria-current="page">Visor</a>
+        <a href="metodologia.html">Datos y Metodología</a>
+      </nav>
+      <button id="tema" class="tema" type="button" aria-label="Modo oscuro" aria-pressed="false" title="Modo oscuro">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.3A7.4 7.4 0 0 1 7.7 3 7.4 7.4 0 1 0 17 12.3Z"/></svg>
+      </button>
     </div>
   </header>
-  <main>
-    <section id="inicio" class="titulo" tabindex="-1">
-      <h1>Explora la recarga eléctrica en la Comunitat Valenciana</h1>
-      <p>Compara la oferta de recarga pública y la demanda potencial por municipio.</p>
+  <main class="contenido-visor">
+    <section id="inicio" class="titulo titulo-visor" tabindex="-1">
+      <div>
+        <h1>Explora la recarga eléctrica en la Comunitat Valenciana</h1>
+        <p>Compara la oferta de recarga pública y la demanda potencial por municipio.</p>
+      </div>
+      <div class="acciones-visor">
+        <a id="ir-analisis" href="#dispersion">Análisis</a>
+        <a id="ir-revision" href="#revision" aria-label="Para revisar, 0 municipios guardados">
+          Para revisar <span id="revision-recuento" aria-hidden="true">0</span>
+        </a>
+      </div>
     </section>
     <form id="filtros" class="filtros" aria-label="Filtros de municipios" tabindex="-1">
       <div class="campo campo-busqueda">
@@ -137,6 +139,19 @@
               <div><dt>Población (2025)</dt><dd id="ficha-poblacion"></dd></div>
             </dl>
             <p id="ficha-aviso" class="aviso" hidden></p>
+            <details id="ficha-entorno" class="ficha-entorno">
+              <summary id="ficha-entorno-titulo">Municipio y colindantes</summary>
+              <div class="tabla-scroll">
+                <table aria-labelledby="ficha-entorno-titulo">
+                  <thead><tr><th scope="col">Ámbito</th><th scope="col">Vehículos con Distintivo 0</th><th scope="col">Puntos de recarga validados</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Municipio</th><td id="entorno-vehiculos-municipio"></td><td id="entorno-puntos-municipio"></td></tr>
+                    <tr><th scope="row" id="entorno-colindantes">Colindantes</th><td id="entorno-vehiculos-colindantes"></td><td id="entorno-puntos-colindantes"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p id="entorno-avisos" class="estado-recarga" hidden></p>
+            </details>
             <div class="ficha-acciones">
               <button type="button" id="filtrar-perfil" class="boton principal">Ver municipios de este perfil <span aria-hidden="true">→</span></button>
               <button type="button" id="ver-limitrofes" class="boton secundario" aria-expanded="false" aria-controls="limites-listado">Ver municipios colindantes</button>
@@ -201,6 +216,13 @@
       <summary>Dispersión municipal</summary>
       <div class="dispersion-contenido">
         <p>Vehículos con Distintivo 0 frente a puntos de recarga validados. Los ejes usan escalas logarítmicas con el cero incluido.</p>
+        <label class="campo dispersion-ambito">Ámbito
+          <select id="dispersion-ambito">
+            <option value="municipio">Municipio</option>
+            <option value="entorno">Municipio y colindantes</option>
+          </select>
+        </label>
+        <p id="dispersion-entorno-nota" hidden>Cada punto suma el municipio y sus colindantes de la Comunitat Valenciana. Los filtros y el color se refieren al municipio de referencia. Los ámbitos pueden solaparse.</p>
         <p id="dispersion-recuento" class="dispersion-recuento" role="status"></p>
         <div class="dispersion-scroll" role="region" aria-label="Área del gráfico" tabindex="0">
           <svg id="dispersion-grafico" viewBox="0 0 760 355" role="group" aria-label="Gráfico de dispersión. Usa las flechas para recorrer valores y pulsa Intro para abrir una ficha."></svg>

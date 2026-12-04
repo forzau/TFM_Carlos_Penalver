@@ -5,18 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datos y metodología · Atlas de Recarga</title>
   <meta name="description" content="Fuentes y metodología de los indicadores municipales de Atlas de Recarga.">
-  <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png">
-  <link rel="stylesheet" href="estilos.css?v=10">
+  <link rel="icon" type="image/png" href="assets/logo-atlas-de-recarga.png?v=2">
+  <link rel="stylesheet" href="estilos.css?v=14">
   <script src="tema.js" defer></script>
 </head>
-<body>
-  <header class="cabecera cabecera-simple">
+<body class="pagina-interior">
+  <header class="cabecera">
     <div class="cabecera-interior">
-      <a class="marca" href="./" aria-label="Atlas de Recarga, portada">
-        <img class="marca-icono" src="assets/logo-atlas-de-recarga.png" width="40" height="40" alt="">
+      <div class="marca">
+        <img class="marca-icono" src="assets/logo-atlas-de-recarga.png?v=2" width="40" height="40" alt="">
         <span class="marca-texto"><strong>Atlas de Recarga</strong><small>Comunitat Valenciana</small></span>
-      </a>
-      <a class="metodologia-visor" href="visor.html">Abrir el visor</a>
+      </div>
+      <nav class="navegacion-principal" aria-label="Navegación principal">
+        <a href="./">Inicio</a>
+        <a href="visor.html">Visor</a>
+        <a href="metodologia.html" aria-current="page">Datos y Metodología</a>
+      </nav>
+      <button id="tema" class="tema" type="button" aria-label="Modo oscuro" aria-pressed="false" title="Modo oscuro">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 12.3A7.4 7.4 0 0 1 7.7 3 7.4 7.4 0 1 0 17 12.3Z"/></svg>
+      </button>
     </div>
   </header>
   <main class="metodologia titulo">
