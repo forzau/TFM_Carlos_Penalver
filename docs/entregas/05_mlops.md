@@ -124,9 +124,9 @@ en la imagen y se pueden ejecutar como un proceso batch. La preparación de
 datos y el entrenamiento se ejecutan fuera del contenedor del visor.
 
 ```console
-docker build --tag atlas-de-recarga:1.1 .
-docker run --rm atlas-de-recarga:1.1 python -m src.mlops verificar-visor /srv/atlas/datos/municipios.json
-docker run --detach --name atlas-recarga --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.1
+docker build --tag atlas-de-recarga:1.2 .
+docker run --rm atlas-de-recarga:1.2 python -m src.mlops verificar-visor /srv/atlas/datos/municipios.json
+docker run --detach --name atlas-recarga --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.2
 docker inspect --format '{{.State.Health.Status}}' atlas-recarga
 ```
 

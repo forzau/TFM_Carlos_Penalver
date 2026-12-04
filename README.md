@@ -4,7 +4,7 @@
 
 Atlas de Recarga ayuda a los equipos que planifican la infraestructura de recarga a elegir qué municipios estudiar con más detalle. El mapa reúne la oferta pública registrada y el parque de vehículos con Distintivo 0, con avisos sobre las instalaciones cuya asignación municipal sigue pendiente.
 
-La **versión 1.1** incorpora inferencia por lotes, un registro de modelos y comprobaciones automatizadas en GitHub Actions, incluida la ejecución con Docker. El visor cubre **542 municipios y 33 comarcas**. Incluye seis perfiles municipales y una capa con **1.517 instalaciones georreferenciadas** del inventario. Es el producto del Trabajo de Fin de Máster de Carlos Peñalver.
+La **versión 1.2** incorpora una portada, una página de datos y metodología y un análisis del municipio y sus colindantes. El visor cubre **542 municipios y 33 comarcas**. Incluye seis perfiles municipales y una capa con **1.517 instalaciones georreferenciadas** del inventario. Es el producto del Trabajo de Fin de Máster de Carlos Peñalver.
 
 ![Mapa de perfiles municipales de Atlas de Recarga con la ficha de Albatera abierta](docs/entregas/imagenes/atlas-de-recarga-v1.jpg)
 
@@ -24,8 +24,8 @@ Entra en la [portada local](http://127.0.0.1:8000/) y pulsa «Abrir el visor». 
 
 - **Explorar el territorio.** Buscar municipios y seleccionar varias comarcas, provincias o perfiles a la vez. Cambiar el mapa entre perfiles, puntos de recarga validados y vehículos con Distintivo 0.
 - **Comparar municipios.** Consultar la ficha y los municipios colindantes, abrir el resumen comarcal o comparar hasta tres municipios con sus indicadores y avisos.
-- **Examinar la oferta registrada.** Mostrar las instalaciones del inventario y consultar su ubicación, sus puntos, sus conectores y el estado de su asignación municipal.
-- **Revisar casos.** Abrir una ficha desde el gráfico de dispersión o guardar municipios en una lista del navegador y exportarla a CSV.
+- **Examinar la oferta registrada.** Consultar las coordenadas, los puntos, los conectores y el estado de asignación de las instalaciones del inventario. Abrir su ubicación en Google Maps.
+- **Revisar casos.** Explorar el parque y la oferta del municipio y su entorno en la dispersión. Abrir el desglose de la ficha o guardar municipios en una lista del navegador y exportarla a CSV.
 
 Para un primer recorrido, busca **Albatera**. Su ficha muestra 10 puntos de recarga con municipio validado y un aviso de asignación pendiente. Desde allí puedes abrir la Vega Baja y comparar Albatera con un municipio colindante como Crevillent.
 
@@ -90,8 +90,8 @@ El comando carga el modelo `champion` del registro y devuelve el perfil numéric
 ## Ejecutar con Docker
 
 ```console
-docker build --tag atlas-de-recarga:1.1 .
-docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.1
+docker build --tag atlas-de-recarga:1.2 .
+docker run --rm --publish 127.0.0.1:8000:8000 atlas-de-recarga:1.2
 ```
 
 El contenedor sirve la [portada local](http://127.0.0.1:8000/). La guía de
