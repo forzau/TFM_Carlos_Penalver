@@ -126,44 +126,59 @@ main {
   padding: 30px 30px 16px;
 }
 .portada {
+  --portada-inicio: clamp(38px, 11svh, 104px);
+  --portada-logo: clamp(56px, 7vw, 88px);
   min-height: 100svh;
-  background: radial-gradient(ellipse at 86% 30%, #255154, transparent 62%), linear-gradient(155deg, #10282b, #183b3d);
+  background: radial-gradient(
+    ellipse clamp(175px, 35vw, 510px) clamp(220px, 48svh, 460px)
+    at 50% calc(var(--portada-inicio) + var(--portada-logo) / 2),
+    #37635b, #274942 32%, #192e2d 66%, transparent
+  ), #10191b;
   color: #f3f8f3;
-}
-.portada .cabecera { position: static; background: transparent; }
-.portada .cabecera-interior, .portada .portada-contenido {
-  max-width: 1180px;
-  padding-inline: clamp(20px, 5vw, 72px);
 }
 .portada .portada-contenido {
   display: grid;
-  align-content: center;
-  justify-items: start;
-  min-height: calc(100svh - 69px);
-  padding-block: clamp(36px, 8vh, 90px);
+  justify-items: center;
+  max-width: 1100px;
+  padding: var(--portada-inicio) clamp(18px, 5vw, 64px) 34px;
+  text-align: center;
+}
+.portada-marca {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-bottom: clamp(16px, 3.5svh, 32px);
+  color: #d3ebe4;
+  font-weight: 650;
+}
+.portada-marca img {
+  width: var(--portada-logo);
+  height: auto;
+  filter: drop-shadow(0 2px 12px #bce7d663);
 }
 .portada h1 {
-  max-width: 20ch;
-  font-size: clamp(2.4rem, 6vw, 5rem);
+  max-width: 22ch;
+  font-size: clamp(2.15rem, 5.6vw, 4.65rem);
   line-height: 1.03;
   letter-spacing: -.05em;
   text-wrap: balance;
 }
 .portada p {
   max-width: 58ch;
-  margin-top: clamp(16px, 3vh, 24px);
-  color: #d3e6e2;
-  font-size: clamp(1.13rem, 2vw, 1.4rem);
+  margin-top: clamp(14px, 2.6svh, 22px);
+  color: #c4d6d2;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
   text-wrap: balance;
 }
 .portada-accion {
   display: inline-flex;
   align-items: center;
   min-height: 52px;
-  margin-top: clamp(24px, 4vh, 34px);
-  padding: 10px 24px;
-  border-radius: 9px;
-  background: #b7e5d8;
+  margin-top: clamp(21px, 3.5svh, 32px);
+  padding: 10px 27px;
+  border: 1px solid #d5f1e7;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #ceeae1, #a4d5c9);
   color: #122e31;
   font-size: 1.13rem;
   font-weight: 700;
@@ -482,7 +497,7 @@ main.metodologia { max-width: 800px; padding-block: clamp(30px, 7vh, 72px); }
   .acceso-revision { font-size: 12px; padding-inline: 6px; }
   .tema { width: 34px; }
   main { padding: 20px 12px 14px; }
-  .portada .portada-contenido { align-content: start; padding-block: clamp(48px, 12vh, 100px) 32px; }
+  .portada { --portada-inicio: clamp(24px, 7svh, 60px); }
   main.metodologia { padding-inline: 20px; }
   .titulo p { font-size: 14px; }
   .filtros { gap: 8px; padding: 10px; margin: 15px 0 10px; }
