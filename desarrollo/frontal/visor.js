@@ -42,6 +42,7 @@ let seleccion = null;
 let mostrarLimitrofes = false;
 let vista;
 let vistaRegional;
+let anchoMapa;
 let arrastre = null;
 let evitarClick = false;
 const recintos = new Map();
@@ -165,8 +166,16 @@ function calcularVista(municipios, margen, espacioLeyenda = false) {
 
 function ajustarVista() {
   if (!mapa.clientWidth || !mapa.clientHeight) return;
+  const escala = vista && vista.ancho / anchoMapa;
+  anchoMapa = mapa.clientWidth;
   vistaRegional = calcularVista(datos.municipios, 1.13, true);
-  encuadrarTerritorio();
+  if (vista) {
+    const ancho = escala * mapa.clientWidth;
+    const alto = escala * mapa.clientHeight;
+    establecerVista({ x: vista.x + (vista.ancho - ancho) / 2, y: vista.y + (vista.alto - alto) / 2, ancho, alto });
+  } else {
+    encuadrarTerritorio();
+  }
   const mar = obtener("mar");
   const { y, alto } = vistaRegional;
   mar.setAttribute("x", Math.max(...datos.municipios.map((m) => m.limites[2])) + alto * 0.055);
@@ -332,7 +341,7 @@ function seleccionar(municipio) {
   obtener("anuncio-ficha").textContent = `Ficha de ${municipio.nombre}. ${etiqueta(municipio)}.`;
   actualizarInstalaciones();
   actualizarDispersion();
-  if (capaInstalaciones.checked && !valoresElegidos(comarca).length) encuadrarTerritorio();
+  if (capaInstalaciones.checked && !valoresElegidos(comarca).length && !estabaViendoLimitrofes) encuadrarTerritorio();
 }
 
 function municipiosLimitrofes(municipio = seleccion) {
