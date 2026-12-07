@@ -57,8 +57,9 @@ En la propuesta de la rama `desarrollo/despliegue`, el workflow de calidad gener
 las pruebas de empaquetado y comprueba Wrangler con `--dry-run`, sin credenciales
 ni publicación. Esta comprobación no sustituye una ejecución real del flujo manual.
 
-Para habilitarlo, crear en GitHub el entorno `cloudflare-pruebas`, restringirlo
-a la rama aprobada y activar un revisor obligatorio. Añadir allí los secretos
+El entorno `cloudflare-pruebas` de este repositorio está restringido a la rama
+`desarrollo/despliegue` y requiere la aprobación del propietario. Para habilitar
+el despliegue, añadir allí los secretos
 `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; no enviarlos por chat ni
 guardarlos en archivos. Generar el token siguiendo las [instrucciones oficiales](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
 restringirlo a la cuenta y, cuando sea posible, al Worker de pruebas con el
