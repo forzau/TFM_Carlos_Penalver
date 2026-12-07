@@ -57,6 +57,9 @@ desktop.ini
 # Empaquetado y cobertura de Python.
 /build/
 /dist/
+/web-produccion/
+/.wrangler/
+/node_modules/
 *.egg-info/
 .coverage
 .coverage.*
