@@ -53,6 +53,9 @@ genera y comprueba la copia, despliega el servicio de pruebas y contrasta sus
 archivos públicos. La ejecución está limitada a `desarrollo/despliegue`, usa
 concurrencia serializada y requiere el entorno `cloudflare-pruebas`. El flujo
 todavía no se ha ejecutado en GitHub ni activa despliegues automáticos.
+En la propuesta de la rama `desarrollo/despliegue`, el workflow de calidad genera la web, ejecuta
+las pruebas de empaquetado y comprueba Wrangler con `--dry-run`, sin credenciales
+ni publicación. Esta comprobación no sustituye una ejecución real del flujo manual.
 
 Para habilitarlo, crear en GitHub el entorno `cloudflare-pruebas`, restringirlo
 a la rama aprobada y activar un revisor obligatorio. Añadir allí los secretos
