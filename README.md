@@ -20,7 +20,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory desarrollo/frontal
 
 Entra en la [portada local](http://127.0.0.1:8000/) y pulsa «Abrir el visor». También puedes ir directamente al [visor](http://127.0.0.1:8000/visor.html) o a [Datos y metodología](http://127.0.0.1:8000/metodologia.html). La web usa HTML, CSS y JavaScript y carga los datos que vienen en el repositorio. [Instrucciones y recorridos de prueba](desarrollo/frontal/README.md).
 
-La [preparación de la versión web](desarrollo/frontal/DESPLIEGUE.md) explica cómo generar y probar una copia estática para Cloudflare. El despliegue público está pendiente de validación y autorización.
+La [versión web de pruebas](https://atlas-de-recarga-pruebas.carlospenalverperez.workers.dev/) está disponible en Cloudflare. La [guía de despliegue](desarrollo/frontal/DESPLIEGUE.md) explica cómo generar y comprobar la copia estática y el flujo de publicación previsto.
 
 ## Qué puedes hacer
 

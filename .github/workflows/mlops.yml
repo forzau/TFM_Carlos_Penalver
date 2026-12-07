@@ -1,6 +1,7 @@
 name: Calidad de Atlas de Recarga
 
 on:
+  workflow_call:
   push:
     branches: [main, desarrollo/mlops]
   pull_request:
