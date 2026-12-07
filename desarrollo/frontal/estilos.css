@@ -36,6 +36,7 @@
   scroll-padding-top: calc(var(--alto-cabecera) + 14px);
   font: 15px/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
 }
+:root:has(> .pagina-interior) { scrollbar-gutter: stable; }
 :root[data-tema="oscuro"] {
   color-scheme: dark;
   --fondo: #141d20;
@@ -137,7 +138,7 @@ h1, h2, h3, p { margin: 0; }
   white-space: nowrap;
 }
 .navegacion-principal a:hover { color: #fff; background: #ffffff19; }
-.navegacion-principal a[aria-current="page"] { color: #122e31; background: #c6e4dd; font-weight: 700; }
+.navegacion-principal a[aria-current="page"] { color: #122e31; background: #c6e4dd; }
 .tema {
   display: grid;
   place-items: center;
@@ -232,12 +233,14 @@ main {
   border: 1px solid var(--borde-control);
   border-radius: 999px;
   background: var(--panel);
+  color: #fff;
   font-size: 13px;
   font-weight: 650;
   text-decoration: none;
 }
 .acciones-visor a:hover, .acciones-visor a[aria-current] { background: var(--acento-suave); }
 .acciones-visor span { min-width: 19px; padding: 0 4px; border-radius: 999px; background: var(--acento-suave); text-align: center; font-size: 12px; }
+:root:not([data-tema="oscuro"]) .acciones-visor a { color: var(--tinta); }
 .filtros {
   display: grid;
   grid-template-columns: minmax(170px, 1fr) minmax(172px, 1fr) minmax(146px, .8fr) minmax(215px, 1.12fr) auto;
