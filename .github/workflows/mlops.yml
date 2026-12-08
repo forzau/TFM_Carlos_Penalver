@@ -42,7 +42,9 @@ jobs:
       - name: Comprobar la configuración sin publicar
         env:
           WRANGLER_SEND_METRICS: 'false'
-        run: npx wrangler deploy --dry-run
+        run: |
+          npx wrangler deploy --dry-run
+          npx wrangler deploy --config wrangler.produccion.jsonc --dry-run
 
   calidad:
     runs-on: ubuntu-latest

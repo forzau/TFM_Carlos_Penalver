@@ -6,6 +6,8 @@ inferencia al visitar el sitio. La configuración actual identifica un servicio
 de **pruebas**, `atlas-de-recarga-pruebas`, disponible en [workers.dev](https://atlas-de-recarga-pruebas.carlospenalverperez.workers.dev/).
 La primera versión publicada corresponde al commit `6b6a090` y a la versión
 Cloudflare `3a038ab9-4df5-436a-98b2-0a14d9aa5174`.
+La configuración `wrangler.produccion.jsonc` prepara un servicio independiente
+llamado `atlas-de-recarga`; su publicación y URL definitiva están pendientes.
 
 ## Preparar y comprobar
 
@@ -38,6 +40,11 @@ npx wrangler deploy --dry-run
 npx wrangler deploy
 ```
 
+Para el servicio definitivo, tras la autorización de publicación, usar
+`npx wrangler deploy --config wrangler.produccion.jsonc`. La cuenta necesita
+permisos para crear ese Worker. El token de GitHub para pruebas solo tiene acceso
+al servicio de pruebas y no se utiliza para publicar el servicio definitivo.
+
 No se deben guardar tokens ni identificadores privados en Git. La comparación
 posterior de los ocho recursos y de tres rutas inexistentes se puede ejecutar así:
 
@@ -54,7 +61,7 @@ archivos públicos. La ejecución está limitada a `desarrollo/despliegue`, usa
 concurrencia serializada y requiere el entorno `cloudflare-pruebas`. El flujo
 todavía no se ha ejecutado en GitHub ni activa despliegues automáticos.
 En la propuesta de la rama `desarrollo/despliegue`, el workflow de calidad genera la web, ejecuta
-las pruebas de empaquetado y comprueba Wrangler con `--dry-run`, sin credenciales
+las pruebas de empaquetado y comprueba ambas configuraciones con `--dry-run`, sin credenciales
 ni publicación. Esta comprobación no sustituye una ejecución real del flujo manual.
 
 El entorno `cloudflare-pruebas` de este repositorio está restringido a la rama
