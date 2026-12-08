@@ -6,8 +6,7 @@ inferencia al visitar el sitio. La configuración actual identifica un servicio
 de **pruebas**, `atlas-de-recarga-pruebas`, disponible en [workers.dev](https://atlas-de-recarga-pruebas.carlospenalverperez.workers.dev/).
 La primera versión publicada corresponde al commit `6b6a090` y a la versión
 Cloudflare `3a038ab9-4df5-436a-98b2-0a14d9aa5174`.
-La configuración `wrangler.produccion.jsonc` prepara un servicio independiente
-llamado `atlas-de-recarga`; su publicación y URL definitiva están pendientes.
+La web definitiva utiliza el servicio independiente `atlas-de-recarga`: [abrir Atlas de Recarga](https://atlas-de-recarga.carlospenalverperez.workers.dev/). La primera publicación definitiva corresponde a la versión Cloudflare `4aed94ea-45cc-44dd-ab49-80ac3a4afeb9`.
 
 ## Preparar y comprobar
 
@@ -30,7 +29,7 @@ del visor también sigue funcionando según las instrucciones del README princip
 
 ## Antes de publicar
 
-La configuración apunta al servicio de pruebas, separado de la futura producción.
+La configuración predeterminada apunta al servicio de pruebas, separado de producción.
 Antes de una nueva publicación, revisar datos y pruebas, el nombre del servicio,
 la cuenta y el coste previsto. El primer despliegue se realizó con Workers Free
 y la autenticación local de Wrangler. El subdominio de cuenta ya existía.
@@ -40,7 +39,7 @@ npx wrangler deploy --dry-run
 npx wrangler deploy
 ```
 
-Para el servicio definitivo, tras la autorización de publicación, usar
+Para el servicio definitivo, tras revisar la publicación, usar
 `npx wrangler deploy --config wrangler.produccion.jsonc`. La cuenta necesita
 permisos para crear ese Worker. El token de GitHub para pruebas solo tiene acceso
 al servicio de pruebas y no se utiliza para publicar el servicio definitivo.
@@ -58,26 +57,32 @@ El flujo `despliegue-pruebas.yml` está preparado para ejecución manual y llama
 al workflow existente de calidad y contenedor. Solo si ambos terminan bien,
 genera y comprueba la copia, despliega el servicio de pruebas y contrasta sus
 archivos públicos. La ejecución está limitada a `desarrollo/despliegue`, usa
-concurrencia serializada y requiere el entorno `cloudflare-pruebas`. El flujo
-todavía no se ha ejecutado en GitHub ni activa despliegues automáticos.
-En la propuesta de la rama `desarrollo/despliegue`, el workflow de calidad genera la web, ejecuta
+concurrencia serializada y requiere el entorno `cloudflare-pruebas`. La primera ejecución real se completó correctamente, incluido el contraste de la web publicada. El flujo no activa despliegues automáticos.
+En las propuestas de cambios, el workflow de calidad genera la web, ejecuta
 las pruebas de empaquetado y comprueba ambas configuraciones con `--dry-run`, sin credenciales
 ni publicación. Esta comprobación no sustituye una ejecución real del flujo manual.
 
 El entorno `cloudflare-pruebas` de este repositorio está restringido a la rama
-`desarrollo/despliegue` y requiere la aprobación del propietario. Para habilitar
-el despliegue, añadir allí los secretos
+`desarrollo/despliegue` y requiere la aprobación del propietario. Se han configurado allí los secretos
 `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`; no enviarlos por chat ni
 guardarlos en archivos. Generar el token siguiendo las [instrucciones oficiales](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/),
 restringirlo a la cuenta y, cuando sea posible, al Worker de pruebas con el
 permiso de edición mínimo. No añadir permisos de R2 ni de facturación. Revisar
 la configuración y la rama antes de aprobar cada ejecución.
 
-GitHub exige que un workflow con `workflow_dispatch` exista en la rama
-predeterminada antes de permitir su ejecución manual. Por ello, este flujo no
-se puede validar mediante dispatch mientras solo exista en la rama de desarrollo;
-no se debe modificar `main` para saltarse la aprobación de integración. Esa
-limitación debe resolverse con el responsable del repositorio antes del cierre.
+## Despliegue de producción con GitHub Actions
+
+El flujo `despliegue-produccion.yml` está preparado para ejecutarse al integrar
+cambios en `main` o manualmente desde esa rama. Ejecuta calidad y contenedor
+antes de preparar, publicar y contrastar la web. Antes de integrar este flujo
+se ha creado el entorno `cloudflare-produccion`, restringido a `main`, con
+aprobación del propietario y sin excepción de administradores.
+Deben configurarse en ese entorno los secretos `CLOUDFLARE_API_TOKEN`
+y `CLOUDFLARE_ACCOUNT_ID`. El token debe limitarse a editar el Worker definitivo,
+sin permisos de R2 ni facturación. No reutilizar el token de pruebas. El
+propietario debe aprobar cada ejecución antes de que tenga acceso a los secretos.
+La ejecución real y la configuración del entorno deben comprobarse antes de
+dar por terminada la automatización.
 
 ## Costes y recuperación
 
