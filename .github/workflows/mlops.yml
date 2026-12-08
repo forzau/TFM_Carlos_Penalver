@@ -1,6 +1,7 @@
 name: Calidad de Atlas de Recarga
 
 on:
+  workflow_call:
   push:
     branches: [main, desarrollo/mlops]
   pull_request:
@@ -18,6 +19,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  validacion_web:
+    if: github.event_name == 'pull_request' && github.head_ref == 'desarrollo/despliegue'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Generar y comprobar la web
+        run: |
+          python scripts/preparar_web.py
+          python -m unittest tests.test_preparar_web -v
+          npm ci
+      - name: Comprobar la configuración sin publicar
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx wrangler deploy --dry-run
+          npx wrangler deploy --config wrangler.produccion.jsonc --dry-run
+
   calidad:
     runs-on: ubuntu-latest
     timeout-minutes: 20
