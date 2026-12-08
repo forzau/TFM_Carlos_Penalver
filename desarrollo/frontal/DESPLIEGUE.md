@@ -77,12 +77,13 @@ cambios en `main` o manualmente desde esa rama. Ejecuta calidad y contenedor
 antes de preparar, publicar y contrastar la web. Antes de integrar este flujo
 se ha creado el entorno `cloudflare-produccion`, restringido a `main`, con
 aprobación del propietario y sin excepción de administradores.
-Deben configurarse en ese entorno los secretos `CLOUDFLARE_API_TOKEN`
-y `CLOUDFLARE_ACCOUNT_ID`. El token debe limitarse a editar el Worker definitivo,
+Están configurados en ese entorno los secretos `CLOUDFLARE_API_TOKEN`
+y `CLOUDFLARE_ACCOUNT_ID`. El token está limitado a editar el Worker definitivo,
 sin permisos de R2 ni facturación. No reutilizar el token de pruebas. El
 propietario debe aprobar cada ejecución antes de que tenga acceso a los secretos.
-La ejecución real y la configuración del entorno deben comprobarse antes de
-dar por terminada la automatización.
+La primera ejecución automática desde `main` completó correctamente los
+controles, el despliegue y el contraste de la web publicada. Cada ejecución
+posterior requiere la aprobación del entorno antes de publicar.
 
 ## Costes y recuperación
 
