@@ -6,7 +6,7 @@ inferencia al visitar el sitio. La configuración actual identifica un servicio
 de **pruebas**, `atlas-de-recarga-pruebas`, disponible en [workers.dev](https://atlas-de-recarga-pruebas.carlospenalverperez.workers.dev/).
 La primera versión publicada corresponde al commit `6b6a090` y a la versión
 Cloudflare `3a038ab9-4df5-436a-98b2-0a14d9aa5174`.
-La web definitiva utiliza el servicio independiente `atlas-de-recarga`: [abrir Atlas de Recarga](https://atlas-de-recarga.carlospenalverperez.workers.dev/). La primera publicación definitiva corresponde a la versión Cloudflare `4aed94ea-45cc-44dd-ab49-80ac3a4afeb9`.
+La web definitiva utiliza el servicio independiente `atlas-de-recarga`: [abrir Atlas de Recarga](https://atlasderecarga.es/). La primera publicación definitiva corresponde a la versión Cloudflare `4aed94ea-45cc-44dd-ab49-80ac3a4afeb9`.
 
 ## Preparar y comprobar
 
